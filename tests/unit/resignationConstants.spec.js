@@ -8,11 +8,8 @@ describe("canWithdrawResignation", () => {
     }
   });
 
-  test("offers withdrawal in Draft so the employee can discard it", () => {
-    expect(canWithdrawResignation({ workflow_state: "Draft" })).toBe(true);
-  });
-
-  test("does not offer it when there is no resignation", () => {
+  test("does not offer it before the resignation is submitted", () => {
+    expect(canWithdrawResignation({ workflow_state: "Draft" })).toBe(false);
     expect(canWithdrawResignation(null)).toBe(false);
   });
 });
