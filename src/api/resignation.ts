@@ -6,6 +6,8 @@ type ResignationParams = {
   reason_for_exit?: string;
   attachment?: string; // JSON string with attachment_name and base64
   supervisor?: string;
+  resignation_initiation_date?: string;
+  relieving_date?: string;
 };
 
 const createResignation = async (data: ResignationParams) =>
@@ -49,13 +51,27 @@ type ExtensionParams = {
   supervisor: string;
   reason: string;
   extended_date: string;
-  adjustment_type: "Extension" | "Reduction";
   resignation_id: string;
   attachment: string;
 };
 
+type CorrectionParams = {
+  employee_id: string;
+  new_date: string;
+  new_initiation_date: string;
+  attachment: string;
+  resignation_id: string;
+};
+
 const extendResignation = async (payload: ExtensionParams) =>
   await http.post(`v1.resignation.extend_resignation`, {
+    data: payload,
+    headers: { "Content-Type": "application/json" },
+  });
+
+
+const correctResignationDate = async (payload: CorrectionParams) =>
+  await http.post(`v1.resignation.correct_resignation_date_app`, {
     data: payload,
     headers: { "Content-Type": "application/json" },
   });
@@ -69,4 +85,5 @@ export default {
   getResignationByName,
   getAllMyResignations,
   extendResignation,
+  correctResignationDate,
 };
