@@ -137,8 +137,7 @@ export function usePushRegistration() {
     const employeeId = user?.name || authStore.employeeIdentificator;
     if (!employeeId) return;
 
-    // Browsers without web push (e.g. iPhone Safari, not installed) have no Notification API
-    // or report no messaging support; never prompt there.
+    // Never prompt on browsers without web push, such as iPhone Safari when not installed.
     if (!("Notification" in globalThis)) return;
     const messaging = await getFirebaseMessaging();
     if (!messaging) return;

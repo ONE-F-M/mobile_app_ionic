@@ -21,8 +21,7 @@ export async function initializeFirebase() {
     return firebaseApp;
   }
 
-  // Resolves to null when this browser cannot do web push (e.g. iPhone Safari
-  // when the app is not installed, Huawei and MIUI browsers).
+  // Resolves to null on browsers without web push, such as iPhone Safari, Huawei and MIUI.
   export function getFirebaseMessaging() {
     if (!messagingPromise) {
       messagingPromise = setUpMessaging().catch((error) => {
