@@ -67,8 +67,14 @@ const initSecondsCounter = () => {
   interval = setInterval(secondsCounter, 1000);
 };
 
+const isResending = ref(false);
+
 const resendCode = async () => {
+  if (isResending.value) return;
+
   try {
+    isResending.value = true;
+
     const { data } = await auth.forgotPassword({
       employee_id: employeeId.value,
       otp_source: verificationMethod.value,
@@ -84,6 +90,8 @@ const resendCode = async () => {
     initSecondsCounter();
   } catch (error) {
     showErrorToast(error?.data?.message, error?.data?.error, error?.data?.status_code);
+  } finally {
+    isResending.value = false;
   }
 };
 
