@@ -18,6 +18,12 @@ export default {
   no_requests: "No attendance requests yet",
   no_pending: "Nothing waiting for your approval",
   reason: "Reason",
+  statuses: {
+    pending_approval: "Pending Approval",
+    approved: "Approved",
+    rejected: "Rejected",
+    cancelled: "Cancelled",
+  },
   reasons: {
     work_from_home: "Work From Home",
     on_duty: "On Duty",

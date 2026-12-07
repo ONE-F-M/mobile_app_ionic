@@ -13,8 +13,18 @@ const getShiftTypes = async () => await http.get(`${BASE}.get_shift_types`);
 const createAttendanceRequest = async (data: object) =>
 	await http.post(`${BASE}.create_attendance_request`, { data });
 
-/** view: "mine" for my requests, "to_approve" for requests waiting on me. */
-const listAttendanceRequests = async (params: { view: string; start?: number; page_length?: number }) =>
+/**
+ * view: "mine" for my requests, "to_approve" for requests waiting on me.
+ * from_date / to_date (YYYY-MM-DD) filter on the date posted, as the Leave list does;
+ * reason and status narrow it further (status applies to "mine" only).
+ */
+const listAttendanceRequests = async (params: {
+	view: string;
+	from_date?: string;
+	to_date?: string;
+	reason?: string;
+	status?: string;
+}) =>
 	await http.get(`${BASE}.list_attendance_requests`, { params });
 
 const getAttendanceRequest = async (name: string) =>

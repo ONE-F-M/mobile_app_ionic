@@ -18,6 +18,12 @@ export default {
   no_requests: "لا توجد طلبات حضور بعد",
   no_pending: "لا يوجد ما ينتظر موافقتك",
   reason: "السبب",
+  statuses: {
+    pending_approval: "بانتظار الموافقة",
+    approved: "تمت الموافقة",
+    rejected: "مرفوض",
+    cancelled: "ملغى",
+  },
   reasons: {
     work_from_home: "العمل من المنزل",
     on_duty: "في مهمة عمل",
