@@ -15,6 +15,8 @@ export const serviceRouteMap = {
   "Penalty Issuance": "/penalty-issuance",
   // Keyed on the App Service name the backend creates.
   "Attendance Request": "/attendance-request",
+  // Keyed on the App Service name the backend creates; shown to shift-working employees only.
+  "Shift Permission": "/shift-permission",
 };
 
 // Paths registered in src/router/index.js; most routes are unnamed, so router.hasRoute cannot be used.
@@ -28,6 +30,7 @@ export const REGISTERED_SERVICE_ROUTES = [
   "/uniform-request",
   "/penalty-issuance",
   "/attendance-request",
+  "/shift-permission",
 ];
 
 export const getServiceRoute = (service) => {
