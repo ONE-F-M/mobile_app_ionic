@@ -2,9 +2,12 @@
 // Mirrors views/leaves/LeavesListPage.vue: same switcher, rows, icons, fonts and colours.
 import {
   IonButton,
+  IonCheckbox,
   IonCol,
   IonContent,
+  IonInput,
   IonLabel,
+  IonModal,
   IonPage,
   IonRow,
   IonSegment,
@@ -14,7 +17,8 @@ import {
   onIonViewWillEnter,
   useIonRouter,
 } from "@ionic/vue";
-import { computed, ref } from "vue";
+import { computed, nextTick, ref, shallowRef, watch } from "vue";
+import { useI18n } from "vue-i18n";
 import PageHeader from "@/components/common/PageHeader.vue";
 import IconPlus from "@/components/icon/Plus.vue";
 import ArrowRight from "@/components/icon/ArrowRight.vue";
@@ -22,10 +26,13 @@ import IconCheck from "@/components/icon/Check.vue";
 import IconClose from "@/components/icon/Close.vue";
 import IconAccountClock from "@/components/icon/AccountClock.vue";
 import IconBlock from "@/components/icon/Block.vue";
+import Datepicker from "@/components/base/Datepicker.vue";
 import shiftPermission from "@/api/shift_permission";
 import { useCustomToast } from "@/composable/toast.js";
 import useDateHelper from "@/composable/useDateHelper";
+import { useLangStore } from "@/store/lang.js";
 import {
+  SHIFT_PERMISSION_LOG_TYPES,
   SHIFT_PERMISSION_STATUS,
   logTypeKey,
   requestTime,
@@ -35,7 +42,9 @@ import {
 
 const router = useIonRouter();
 const { showErrorToast } = useCustomToast();
-const { dayjs } = useDateHelper();
+const { formatDate, dayjs } = useDateHelper();
+const { t } = useI18n();
+const langStore = useLangStore();
 
 const VIEW = {
   MINE: "mine",
@@ -58,8 +67,92 @@ const triggerBack = () => {
   router.push("/home");
 };
 
+// Filter: the same bottom sheet as the Leave list, posted date range first.
+const openFilter = ref(false);
+const isFromDatePickerOpen = shallowRef(false);
+const isToDatePickerOpen = shallowRef(false);
+
+const defaultDates = () => ({
+  start: dayjs().subtract(1, "year").toDate(),
+  end: new Date(),
+});
+const selectedDates = ref(defaultDates());
+// Till can never be before From.
+watch(
+  () => selectedDates.value.start,
+  (start) => {
+    if (start && dayjs(selectedDates.value.end).isBefore(dayjs(start), "day")) {
+      selectedDates.value.end = start;
+    }
+  },
+);
+
+const logTypeOptions = SHIFT_PERMISSION_LOG_TYPES.map((logType) => ({
+  label: t(logTypeKey(logType)),
+  value: logType,
+}));
+const statusOptions = [
+  { label: t("user.shift_permission.statuses.pending_approver"), value: SHIFT_PERMISSION_STATUS.PENDING },
+  { label: t("user.shift_permission.statuses.approved"), value: SHIFT_PERMISSION_STATUS.APPROVED },
+  { label: t("user.shift_permission.statuses.rejected"), value: SHIFT_PERMISSION_STATUS.REJECTED },
+  { label: t("user.shift_permission.statuses.cancelled"), value: SHIFT_PERMISSION_STATUS.CANCELLED },
+];
+
+// Re-render the checkbox lists so only the chosen box stays ticked, as the Leave list does.
+const selectedLogType = ref("");
+const showLogTypes = shallowRef(true);
+watch(selectedLogType, () => {
+  showLogTypes.value = false;
+  nextTick(() => {
+    showLogTypes.value = true;
+  });
+});
+
+const selectedStatus = ref("");
+const showStatuses = shallowRef(true);
+watch(selectedStatus, () => {
+  showStatuses.value = false;
+  nextTick(() => {
+    showStatuses.value = true;
+  });
+});
+
+const setLogType = (event) => {
+  selectedLogType.value = event.detail.value === selectedLogType.value ? "" : event.detail.value;
+};
+
+const setStatus = (event) => {
+  selectedStatus.value = event.detail.value === selectedStatus.value ? "" : event.detail.value;
+};
+
+const onDismiss = () => {
+  openFilter.value = false;
+  fetchRequests();
+};
+
+const closeModal = (e) => {
+  if (e.detail.breakpoint === 0) {
+    openFilter.value = false;
+  }
+};
+
+const resetFilters = () => {
+  selectedLogType.value = "";
+  selectedStatus.value = "";
+  selectedDates.value = defaultDates();
+  fetchRequests();
+};
+
 const fetchView = async (name) => {
-  const { data } = await shiftPermission.listShiftPermissions({ view: name });
+  const params = {
+    view: name,
+    from_date: dayjs(selectedDates.value.start).format("YYYY-MM-DD"),
+    to_date: dayjs(selectedDates.value.end).format("YYYY-MM-DD"),
+  };
+  if (selectedLogType.value) params.log_type = selectedLogType.value;
+  // To Approve only ever holds pending requests, so status narrows My Requests only.
+  if (selectedStatus.value && name === VIEW.MINE) params.status = selectedStatus.value;
+  const { data } = await shiftPermission.listShiftPermissions(params);
   return data?.data || [];
 };
 
@@ -84,6 +177,8 @@ onIonViewWillEnter(fetchRequests);
       <PageHeader
         class="leaves-page-header"
         :title="$t('user.shift_permission.title')"
+        show-filter-button
+        @open-filters="openFilter = true"
         @click-back="triggerBack"
       />
 
@@ -186,6 +281,107 @@ onIonViewWillEnter(fetchRequests);
           <p class="leaves-add-button-label">{{ $t("user.shift_permission.new_request") }}</p>
         </ion-text>
       </ion-button>
+
+      <ion-modal
+        :is-open="openFilter"
+        :initial-breakpoint="0.85"
+        class="leaves-filter-modal"
+        :breakpoints="[0, 0.85]"
+        @didDismiss="onDismiss"
+        @ionBreakpointDidChange="closeModal"
+      >
+        <div class="leaves-filter-modal-content">
+          <ion-row class="ion-justify-content-between ion-align-items-center">
+            <ion-row class="ion-align-items-center">
+              <ion-button
+                fill="clear"
+                color="light"
+                class="leaves-filter-modal-close-button"
+                @click="openFilter = false"
+              >
+                <IconClose />
+              </ion-button>
+              <p>{{ $t("utils.filter") }}</p>
+            </ion-row>
+            <ion-button fill="clear" @click="resetFilters">
+              {{ $t("utils.reset") }}
+            </ion-button>
+          </ion-row>
+          <ion-row class="ion-margin-top">
+            <ion-col size="6">
+              <p class="leaves-create-label leaves-create-label__required">
+                {{ $t("user.leaves.detail.from") }}
+              </p>
+              <ion-input
+                fill="outline"
+                :placeholder="$t('user.shift_permission.from_date')"
+                readonly
+                :value="formatDate(selectedDates.start, 'DD-MM-YYYY')"
+                @ion-focus="isFromDatePickerOpen = true"
+              />
+            </ion-col>
+            <ion-col size="6">
+              <p class="leaves-create-label leaves-create-label__required">
+                {{ $t("user.leaves.detail.till") }}
+              </p>
+              <ion-input
+                fill="outline"
+                :placeholder="$t('user.shift_permission.to_date')"
+                readonly
+                :value="formatDate(selectedDates.end, 'DD-MM-YYYY')"
+                @ion-focus="isToDatePickerOpen = true"
+              />
+            </ion-col>
+          </ion-row>
+          <Datepicker
+            :lang="langStore.lang"
+            :is-open="isFromDatePickerOpen"
+            v-model="selectedDates.start"
+            @cancel="isFromDatePickerOpen = false"
+            @ok="isFromDatePickerOpen = false"
+          />
+          <Datepicker
+            :lang="langStore.lang"
+            :is-open="isToDatePickerOpen"
+            :min-date="selectedDates.start"
+            v-model="selectedDates.end"
+            @cancel="isToDatePickerOpen = false"
+            @ok="isToDatePickerOpen = false"
+          />
+          <div>
+            <p class="leaves-filter-checkbox-list-title">
+              {{ $t("user.shift_permission.log_type") }}
+            </p>
+            <div v-if="showLogTypes" class="leaves-filter-checkbox-list">
+              <ion-checkbox
+                v-for="option in logTypeOptions"
+                :key="option.value"
+                :checked="selectedLogType === option.value"
+                :value="option.value"
+                @ionChange="setLogType($event)"
+              >
+                {{ option.label }}
+              </ion-checkbox>
+            </div>
+            <template v-if="view === VIEW.MINE">
+              <p class="leaves-filter-checkbox-list-title">
+                {{ $t("user.shift_permission.status") }}
+              </p>
+              <div v-if="showStatuses" class="leaves-filter-checkbox-list">
+                <ion-checkbox
+                  v-for="option in statusOptions"
+                  :key="option.value"
+                  :checked="selectedStatus === option.value"
+                  :value="option.value"
+                  @ionChange="setStatus($event)"
+                >
+                  {{ option.label }}
+                </ion-checkbox>
+              </div>
+            </template>
+          </div>
+        </div>
+      </ion-modal>
     </ion-content>
   </ion-page>
 </template>
@@ -367,6 +563,39 @@ onIonViewWillEnter(fetchRequests);
 
   p:not(:first-child) {
     margin-top: 4px;
+  }
+}
+
+.leaves-filter-modal {
+  &::part(content) {
+    border-radius: 28px 28px 0 0;
+
+    background: #1e2529;
+  }
+
+  &-content {
+    padding: 16px;
+  }
+
+  &-close-button {
+    --padding-top: 6px;
+    --padding-bottom: 6px;
+    --padding-start: 6px;
+    --padding-end: 6px;
+  }
+}
+
+.leaves-filter-checkbox-list-title {
+  margin: 16px 0;
+}
+
+.leaves-filter-checkbox-list {
+  display: flex;
+  flex-direction: column;
+
+  ion-checkbox {
+    margin-top: 12px;
+    padding: 8px 0;
   }
 }
 </style>

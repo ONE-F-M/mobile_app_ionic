@@ -14,8 +14,18 @@ const getShiftDetails = async (date: string) =>
 const createShiftPermission = async (data: object) =>
 	await http.post(`${BASE}.create_shift_permission`, { data });
 
-/** view: "mine" for my requests, "to_approve" for requests waiting on me. */
-const listShiftPermissions = async (params: { view: string; start?: number; page_length?: number }) =>
+/**
+ * view: "mine" for my requests, "to_approve" for requests waiting on me.
+ * from_date / to_date (YYYY-MM-DD) filter on the date posted, as the Leave list does;
+ * log_type and status narrow it further (status applies to "mine" only).
+ */
+const listShiftPermissions = async (params: {
+	view: string;
+	from_date?: string;
+	to_date?: string;
+	log_type?: string;
+	status?: string;
+}) =>
 	await http.get(`${BASE}.list_shift_permissions`, { params });
 
 const getShiftPermission = async (name: string) =>
