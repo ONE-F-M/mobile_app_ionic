@@ -1,33 +1,32 @@
 <script setup>
 import {
   IonButton,
-  IonCol,
   IonContent,
-  IonInput,
+  IonHeader,
+  IonIcon,
   IonItem,
-  IonLabel,
+  IonList,
+  IonModal,
   IonPage,
   IonRow,
-  IonSegment,
-  IonSegmentButton,
-  IonSelect,
-  IonSelectOption,
+  IonSearchbar,
   IonSpinner,
-  IonTextarea,
+  IonTitle,
   IonToggle,
+  IonToolbar,
   onIonViewWillEnter,
   useIonRouter,
 } from "@ionic/vue";
-import { reactive, ref, shallowRef, watch } from "vue";
+import { computed, reactive, ref, shallowRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
-import { chevronDownOutline } from "ionicons/icons";
+import { calendarOutline } from "ionicons/icons";
 import PageHeader from "@/components/common/PageHeader.vue";
 import Datepicker from "@/components/base/Datepicker.vue";
 import attendanceRequest from "@/api/attendance_request";
 import { useCustomToast } from "@/composable/toast.js";
 import useDateHelper from "@/composable/useDateHelper";
 import { useLangStore } from "@/store/lang.js";
-import { ATTENDANCE_REQUEST_REASONS, reasonKey } from "@/utils/attendanceRequest";
+import { ATTENDANCE_REQUEST_REASONS, initials, reasonKey } from "@/utils/attendanceRequest";
 
 const router = useIonRouter();
 const langStore = useLangStore();
@@ -60,6 +59,27 @@ const errors = reactive({
 
 const isFromDatePickerOpen = shallowRef(false);
 const isToDatePickerOpen = shallowRef(false);
+
+// Shift picker: a searchable list in a modal, like Reliever on the Leave form.
+const isShiftModalOpen = shallowRef(false);
+const shiftSearch = ref("");
+const filteredShiftTypes = computed(() => {
+  const query = shiftSearch.value.trim().toLowerCase();
+  if (!query) return shiftTypes.value;
+  return shiftTypes.value.filter((shift) => shift.toLowerCase().includes(query));
+});
+const openShiftModal = () => {
+  shiftSearch.value = "";
+  isShiftModalOpen.value = true;
+};
+const selectShift = (shift) => {
+  form.shift = shift;
+  isShiftModalOpen.value = false;
+};
+
+const employeeSubline = computed(() =>
+  [employee.value.employee_id, employee.value.department].filter(Boolean).join(" · "),
+);
 
 const triggerBack = () => {
   router.push("/attendance-request");
@@ -161,152 +181,120 @@ onIonViewWillEnter(async () => {
 
 <template>
   <ion-page>
-    <ion-content class="ion-padding attendance-request-page">
+    <ion-content class="ion-padding ar-page">
       <PageHeader
         :title="$t('user.attendance_request.title')"
-        class="attendance-request-page-header"
+        class="ar-page-header"
         @click-back="triggerBack"
       />
 
-      <div class="attendance-request-create">
+      <div class="ar-body">
         <ion-row v-if="isLoading" class="ion-justify-content-center ion-margin-top">
           <ion-spinner name="crescent" />
         </ion-row>
 
         <template v-else>
           <!-- AC-1: read-only employee details -->
-          <div class="attendance-request-create-employee-card">
-            <p class="attendance-request-create-employee-name">
-              {{ employee.employee_name }}
-            </p>
-            <p class="attendance-request-create-employee-sub">
-              {{ employee.employee_id }}
-              <span v-if="employee.department"> · {{ employee.department }}</span>
-            </p>
-            <p v-if="employee.company" class="attendance-request-create-employee-sub">
-              {{ employee.company }}
-            </p>
+          <div class="ar-emp-card">
+            <div class="ar-avatar">{{ initials(employee.employee_name) }}</div>
+            <div>
+              <p class="ar-emp-name">{{ employee.employee_name }}</p>
+              <p class="ar-emp-sub">{{ employeeSubline }}</p>
+              <p v-if="employee.company" class="ar-emp-sub">{{ employee.company }}</p>
+            </div>
           </div>
 
-          <div class="ion-margin-top">
-            <p class="attendance-request-create-label attendance-request-create-label__required">
-              {{ $t("user.attendance_request.reason") }}
+          <div class="ar-field">
+            <p class="ar-label">
+              {{ $t("user.attendance_request.reason") }}<span class="ar-req">*</span>
             </p>
-            <ion-segment
-              class="attendance-request-switcher"
-              :class="{ 'attendance-request-switcher__invalid': errors.reason }"
-              :value="form.reason"
-              @ionChange="form.reason = $event.detail.value"
-            >
-              <ion-segment-button
+            <div class="ar-choice" :class="{ 'ar-choice--invalid': errors.reason }" role="radiogroup">
+              <button
                 v-for="reason in ATTENDANCE_REQUEST_REASONS"
                 :key="reason"
-                class="attendance-request-switcher-button"
-                :value="reason"
+                type="button"
+                role="radio"
+                class="ar-choice-btn"
+                :class="{ 'ar-choice-btn--active': form.reason === reason }"
+                :aria-checked="form.reason === reason"
+                @click="form.reason = reason"
               >
-                <ion-label class="attendance-request-switcher-button-label">
-                  {{ $t(reasonKey(reason)) }}
-                </ion-label>
-              </ion-segment-button>
-            </ion-segment>
-            <span
-              class="attendance-request-create-label-required attendance-request-create-label__required"
-              :class="{ 'text-danger attendance-request-create-label__required-danger': errors.reason }"
-            >
-              {{ $t("utils.required") }}
-            </span>
+                {{ $t(reasonKey(reason)) }}
+              </button>
+            </div>
+            <p v-if="errors.reason" class="ar-error">{{ $t("utils.required") }}</p>
           </div>
 
-          <ion-row class="ion-margin-top">
-            <ion-col size="6">
-              <p class="attendance-request-create-label attendance-request-create-label__required">
-                {{ $t("user.attendance_request.from_date") }}
+          <div class="ar-grid ar-field">
+            <div>
+              <p class="ar-label">
+                {{ $t("user.attendance_request.from_date") }}<span class="ar-req">*</span>
               </p>
-              <ion-input
-                fill="outline"
-                readonly
-                :value="formatDate(form.from_date, 'DD-MM-YYYY')"
-                @ion-focus="isFromDatePickerOpen = true"
-              />
-            </ion-col>
-            <ion-col size="6">
-              <p class="attendance-request-create-label attendance-request-create-label__required">
-                {{ $t("user.attendance_request.to_date") }}
+              <button type="button" class="ar-input" @click="isFromDatePickerOpen = true">
+                {{ formatDate(form.from_date, "DD MMM YYYY") }}
+                <ion-icon :icon="calendarOutline" class="ar-input-icon" />
+              </button>
+            </div>
+            <div>
+              <p class="ar-label">
+                {{ $t("user.attendance_request.to_date") }}<span class="ar-req">*</span>
               </p>
-              <ion-input
-                fill="outline"
-                readonly
-                :value="formatDate(form.to_date, 'DD-MM-YYYY')"
-                @ion-focus="isToDatePickerOpen = true"
-              />
-            </ion-col>
-          </ion-row>
+              <button type="button" class="ar-input" @click="isToDatePickerOpen = true">
+                {{ formatDate(form.to_date, "DD MMM YYYY") }}
+                <ion-icon :icon="calendarOutline" class="ar-input-icon" />
+              </button>
+            </div>
+          </div>
 
           <!-- Half Day is not offered: the desk hides it and approval marks whole days. -->
-          <ion-item lines="none" class="attendance-request-create-toggle ion-margin-top">
-            <ion-toggle v-model="form.include_holidays">
-              {{ $t("user.attendance_request.include_holidays") }}
-            </ion-toggle>
-          </ion-item>
-
-          <!-- AC-2: Shift only for shift-working employees -->
-          <div v-if="employee.shift_working" class="ion-margin-top">
-            <p class="attendance-request-create-label">
-              {{ $t("user.attendance_request.shift") }}
-            </p>
-            <ion-select
-              v-model="form.shift"
-              :placeholder="$t('user.attendance_request.select_shift')"
-              interface="action-sheet"
-              :interface-options="{ buttons: [], cssClass: 'ion-select__hidden-cancel' }"
-              class="ion-select__hidden-cancel"
-              :toggleIcon="chevronDownOutline"
-              fill="outline"
-            >
-              <ion-select-option :value="null">
-                {{ $t("user.attendance_request.select_shift") }}
-              </ion-select-option>
-              <ion-select-option v-for="shift in shiftTypes" :key="shift" :value="shift">
-                {{ shift }}
-              </ion-select-option>
-            </ion-select>
+          <div class="ar-card ar-field">
+            <div class="ar-card-row">
+              <span class="ar-card-switch-label">{{ $t("user.attendance_request.include_holidays") }}</span>
+              <ion-toggle
+                v-model="form.include_holidays"
+                class="ar-toggle"
+                :aria-label="$t('user.attendance_request.include_holidays')"
+              />
+            </div>
           </div>
 
-          <div class="ion-margin-top">
-            <p class="attendance-request-create-label attendance-request-create-label__required">
-              {{ $t("user.attendance_request.explanation") }}
+          <!-- AC-2: Shift only for shift-working employees, picked like Reliever on the Leave form -->
+          <div v-if="employee.shift_working" class="ar-field">
+            <p class="ar-label">{{ $t("user.attendance_request.shift") }}</p>
+            <ion-searchbar
+              class="ar-searchbar"
+              :value="form.shift || ''"
+              readonly
+              :placeholder="$t('user.attendance_request.select_shift')"
+              @click="openShiftModal"
+            />
+          </div>
+
+          <div class="ar-field">
+            <p class="ar-label">
+              {{ $t("user.attendance_request.explanation") }}<span class="ar-req">*</span>
             </p>
-            <ion-textarea
+            <textarea
               v-model="form.explanation"
-              fill="outline"
-              rows="4"
-              :class="{ 'ion-touched ion-invalid': errors.explanation }"
+              class="ar-textarea"
+              :class="{ 'ar-textarea--invalid': errors.explanation }"
+              rows="3"
               :placeholder="$t('user.attendance_request.explanation_placeholder')"
             />
-            <span
-              class="attendance-request-create-label-required attendance-request-create-label__required"
-              :class="{ 'text-danger attendance-request-create-label__required-danger': errors.explanation }"
-            >
-              {{ $t("utils.required") }}
-            </span>
+            <p v-if="errors.explanation" class="ar-error">{{ $t("utils.required") }}</p>
           </div>
 
-          <div class="ion-margin-top attendance-request-create-summary-card">
-            <p class="attendance-request-create-summary-card-label">
-              {{ $t("user.attendance_request.approver") }}
-            </p>
-            <span class="attendance-request-create-summary-card-value">
-              {{ employee.approver_name || $t("user.attendance_request.no_approver") }}
-            </span>
+          <p class="ar-section">{{ $t("user.attendance_request.approver") }}</p>
+          <div class="ar-card">
+            <div class="ar-card-row">
+              <span class="ar-card-key">{{ $t("user.attendance_request.approver") }}</span>
+              <span class="ar-card-value">
+                {{ employee.approver_name || $t("user.attendance_request.no_approver") }}
+              </span>
+            </div>
           </div>
 
-          <ion-button
-            shape="round"
-            class="ion-margin-top"
-            expand="block"
-            :disabled="isSubmitting"
-            @click="onSubmit"
-          >
+          <ion-button class="ar-submit" expand="block" :disabled="isSubmitting" @click="onSubmit">
             <ion-spinner v-if="isSubmitting" name="crescent" />
             <span v-else>{{ $t("user.attendance_request.submit") }}</span>
           </ion-button>
@@ -328,148 +316,77 @@ onIonViewWillEnter(async () => {
           @cancel="isToDatePickerOpen = false"
           @ok="isToDatePickerOpen = false"
         />
+
+        <ion-modal :is-open="isShiftModalOpen" @did-dismiss="isShiftModalOpen = false">
+          <ion-header>
+            <ion-toolbar>
+              <ion-title>{{ $t("user.attendance_request.select_shift_title") }}</ion-title>
+            </ion-toolbar>
+          </ion-header>
+          <ion-content>
+            <ion-searchbar
+              v-model="shiftSearch"
+              debounce="300"
+              :placeholder="$t('user.attendance_request.search_shift')"
+            />
+            <ion-list class="ar-shift-list">
+              <ion-item v-if="form.shift" button @click="selectShift(null)">
+                <span class="ar-shift-clear">{{ $t("user.attendance_request.clear_shift") }}</span>
+              </ion-item>
+              <ion-item
+                v-for="shift in filteredShiftTypes"
+                :key="shift"
+                button
+                :class="{ 'ar-shift-selected': shift === form.shift }"
+                @click="selectShift(shift)"
+              >
+                {{ shift }}
+              </ion-item>
+              <ion-item v-if="!filteredShiftTypes.length" lines="none">
+                <span class="ar-shift-clear">{{ $t("user.attendance_request.no_shift_match") }}</span>
+              </ion-item>
+            </ion-list>
+          </ion-content>
+        </ion-modal>
       </div>
     </ion-content>
   </ion-page>
 </template>
 
 <style scoped lang="scss">
-// Colours follow the Leaves screens.
-.attendance-request-page {
-  --padding-top: 0;
-  --padding-bottom: 24px;
-  --padding-start: 0;
-  --padding-end: 0;
+@use "./attendanceRequest.scss";
 
-  &-header {
-    position: sticky;
-    top: 0;
-    padding: 0 15px;
-    z-index: 5;
-    background: #191c1d;
-  }
+.ar-searchbar {
+  padding: 0;
+  --background: #1e2529;
+  --border-radius: 12px;
+  --box-shadow: none;
+  --placeholder-color: #8b9298;
+  --placeholder-opacity: 1;
+  --color: #e0e3e3;
+  --icon-color: #8b9298;
+  min-height: 46px;
+  border: 1px solid #364955;
+  border-radius: 12px;
 }
 
-.attendance-request-switcher {
-  border: 2px solid #8b9298;
-  border-radius: 100px;
-
-  &__invalid {
-    border-color: #ffb4a9;
-  }
-
-  &-button {
-    --padding-top: 0;
-    --padding-bottom: 0;
-    --padding-start: 0;
-    --padding-end: 0;
-    --indicator-height: 0;
-    --color: #e0e3e3;
-
-    min-height: 40px;
-
-    &.segment-button-checked {
-      --color-checked: #d1e5f3;
-      background: #364955;
-    }
-
-    &:first-child {
-      border-right: 2px solid #8b9298;
-    }
-
-    &-label {
-      margin: 0;
-      font-size: 0.875rem;
-      line-height: 1.25rem;
-      font-weight: 500;
-      text-transform: none;
-    }
-  }
+.ar-shift-list {
+  max-height: 70vh;
+  overflow-y: auto;
 }
 
-.attendance-request-create {
-  padding: 16px 16px 0;
+.ar-shift-selected {
+  --color: #c1e8ff;
+  font-weight: 600;
+}
 
-  &-label-required {
-    display: block;
-    margin: 4px 16px;
-    font-size: 0.75rem;
-    line-height: 1rem;
-    color: #8b9298;
-  }
+.ar-shift-clear {
+  color: #8b9298;
+}
 
-  &-label {
-    color: #c0c7cd;
-    font-size: 0.875rem;
-    line-height: 1.25rem;
-    margin: 0 0 8px;
-
-    &__required {
-      &:after {
-        content: "*";
-        color: #8b9298;
-      }
-
-      &-danger {
-        &:after {
-          content: "*";
-          color: #ffb4a9;
-        }
-      }
-    }
-  }
-
-  &-employee-card {
-    padding: 16px;
-    border-radius: 16px;
-    background: #1e2529;
-
-    p {
-      margin: 0;
-    }
-  }
-
-  &-employee-name {
-    font-size: 1rem;
-    line-height: 1.5rem;
-    color: #e0e3e3;
-  }
-
-  &-employee-sub {
-    margin-top: 4px !important;
-    font-size: 0.875rem;
-    line-height: 1.25rem;
-    color: #8b9298;
-  }
-
-  &-toggle {
-    --padding-start: 0;
-    --background: transparent;
-    margin: 8px 0;
-    color: #c0c7cd;
-  }
-
-  &-summary-card {
-    padding: 16px;
-    border-radius: 16px;
-    background: #1e2529;
-
-    p {
-      margin: 0;
-    }
-
-    &-label {
-      margin-bottom: 4px;
-      font-size: 0.875rem;
-      line-height: 1.25rem;
-      color: #8b9298;
-    }
-
-    &-value {
-      font-size: 1rem;
-      line-height: 1.5rem;
-      color: #e0e3e3;
-    }
+@media (max-width: 767px) {
+  .ar-shift-list {
+    max-height: 60vh;
   }
 }
 </style>

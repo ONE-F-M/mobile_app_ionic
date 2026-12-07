@@ -1,7 +1,6 @@
 <script setup>
 import {
   IonButton,
-  IonCol,
   IonContent,
   IonModal,
   IonPage,
@@ -19,7 +18,7 @@ import IconClose from "@/components/icon/Close.vue";
 import attendanceRequest from "@/api/attendance_request";
 import { useCustomToast } from "@/composable/toast";
 import useDateHelper from "@/composable/useDateHelper";
-import { reasonKey, statusClass } from "@/utils/attendanceRequest";
+import { badgeClass, initials, reasonKey } from "@/utils/attendanceRequest";
 
 const router = useIonRouter();
 const route = useRoute();
@@ -34,8 +33,34 @@ const confirmAction = ref(null); // "approve" | "reject" | null
 
 const canApprove = computed(() => Boolean(details.value.can_approve));
 
-const formatDateToDisplay = (date) => (date ? dayjs(date, "YYYY-MM-DD").format("DD MMM, YYYY") : "");
-const formatDateTime = (value) => (value ? dayjs(value).format("DD MMM, YYYY · hh:mm A") : "");
+const formatDateToDisplay = (date) => (date ? dayjs(date, "YYYY-MM-DD").format("DD MMM YYYY") : "");
+const formatDateTime = (value) => (value ? dayjs(value).format("DD MMM YYYY · hh:mm A") : "");
+
+const employeeSubline = computed(() =>
+  [details.value.employee_id || details.value.employee, details.value.department]
+    .filter(Boolean)
+    .join(" · "),
+);
+
+// Request Details rows, shown only when they have a value.
+const detailRows = computed(() => {
+  const d = details.value;
+  const rows = [
+    { key: "reason", value: d.reason ? t(reasonKey(d.reason)) : "" },
+    { key: "from_date", value: formatDateToDisplay(d.from_date) },
+    { key: "to_date", value: formatDateToDisplay(d.to_date) },
+    // Only older requests can carry a half day; the form no longer offers it.
+    { key: "half_day_date", value: d.half_day ? formatDateToDisplay(d.half_day_date) : "" },
+    { key: "shift", value: d.shift },
+    {
+      key: "include_holidays",
+      value: d.name ? t(`user.attendance_request.${d.include_holidays ? "yes" : "no"}`) : "",
+    },
+    { key: "approver", value: d.approver_name },
+    { key: "submitted_on", value: formatDateTime(d.creation) },
+  ];
+  return rows.filter((row) => row.value);
+});
 
 const triggerBack = () => {
   router.push("/attendance-request");
@@ -79,10 +104,10 @@ onIonViewWillEnter(fetchDetails);
 
 <template>
   <ion-page>
-    <ion-content class="ion-padding attendance-request-page">
+    <ion-content class="ion-padding ar-page">
       <PageHeader
         :title="canApprove ? $t('user.attendance_request.review_request') : $t('user.attendance_request.title')"
-        class="attendance-request-page-header"
+        class="ar-page-header"
         @click-back="triggerBack"
       />
 
@@ -90,117 +115,73 @@ onIonViewWillEnter(fetchDetails);
         <ion-spinner name="crescent" />
       </ion-row>
 
-      <div v-else-if="details.name" class="attendance-request-details">
-        <p class="attendance-request-details-title">{{ details.name }}</p>
+      <div v-else-if="details.name" class="ar-body">
+        <div class="ar-details-top">
+          <span class="ar-details-name">{{ details.name }}</span>
+          <span class="ar-badge" :class="badgeClass(details.workflow_state)">
+            {{ details.workflow_state }}
+          </span>
+        </div>
 
-        <div class="attendance-request-details-card">
-          <div class="attendance-request-details-card-value-wrapper">
-            <p class="attendance-request-details-card-label">{{ $t("user.attendance_request.status") }}</p>
-            <p class="attendance-request-details-card-value" :class="statusClass(details.workflow_state)">
-              {{ details.workflow_state }}
-            </p>
-          </div>
-
-          <div class="attendance-request-details-card-value-wrapper">
-            <p class="attendance-request-details-card-label">{{ $t("user.attendance_request.employee") }}</p>
-            <p class="attendance-request-details-card-value">{{ details.employee_name }}</p>
-            <p class="attendance-request-details-card-sub">
-              {{ details.employee_id || details.employee }}
-              <span v-if="details.department"> · {{ details.department }}</span>
-            </p>
-          </div>
-
-          <div class="attendance-request-details-card-value-wrapper">
-            <p class="attendance-request-details-card-label">{{ $t("user.attendance_request.reason") }}</p>
-            <p class="attendance-request-details-card-value">{{ $t(reasonKey(details.reason)) }}</p>
-          </div>
-
-          <ion-row>
-            <ion-col size="6" class="ion-no-padding attendance-request-details-card-value-wrapper">
-              <p class="attendance-request-details-card-label">{{ $t("user.attendance_request.from_date") }}</p>
-              <p class="attendance-request-details-card-value">{{ formatDateToDisplay(details.from_date) }}</p>
-            </ion-col>
-            <ion-col size="6" class="ion-no-padding attendance-request-details-card-value-wrapper">
-              <p class="attendance-request-details-card-label">{{ $t("user.attendance_request.to_date") }}</p>
-              <p class="attendance-request-details-card-value">{{ formatDateToDisplay(details.to_date) }}</p>
-            </ion-col>
-          </ion-row>
-
-          <div v-if="details.half_day" class="attendance-request-details-card-value-wrapper">
-            <p class="attendance-request-details-card-label">{{ $t("user.attendance_request.half_day_date") }}</p>
-            <p class="attendance-request-details-card-value">{{ formatDateToDisplay(details.half_day_date) }}</p>
-          </div>
-
-          <div class="attendance-request-details-card-value-wrapper">
-            <p class="attendance-request-details-card-label">{{ $t("user.attendance_request.include_holidays") }}</p>
-            <p class="attendance-request-details-card-value">
-              {{ details.include_holidays ? $t("user.attendance_request.yes") : $t("user.attendance_request.no") }}
-            </p>
-          </div>
-
-          <div v-if="details.shift" class="attendance-request-details-card-value-wrapper">
-            <p class="attendance-request-details-card-label">{{ $t("user.attendance_request.shift") }}</p>
-            <p class="attendance-request-details-card-value">{{ details.shift }}</p>
-          </div>
-
-          <div v-if="details.explanation" class="attendance-request-details-card-value-wrapper">
-            <p class="attendance-request-details-card-label">{{ $t("user.attendance_request.explanation") }}</p>
-            <p class="attendance-request-details-card-value">{{ details.explanation }}</p>
-          </div>
-
-          <div v-if="details.approver_name" class="attendance-request-details-card-value-wrapper">
-            <p class="attendance-request-details-card-label">{{ $t("user.attendance_request.approver") }}</p>
-            <p class="attendance-request-details-card-value">{{ details.approver_name }}</p>
-          </div>
-
-          <div class="attendance-request-details-card-value-wrapper">
-            <p class="attendance-request-details-card-label">{{ $t("user.attendance_request.submitted_on") }}</p>
-            <p class="attendance-request-details-card-value">{{ formatDateTime(details.creation) }}</p>
+        <div class="ar-emp-card">
+          <div class="ar-avatar">{{ initials(details.employee_name) }}</div>
+          <div>
+            <p class="ar-emp-name">{{ details.employee_name }}</p>
+            <p class="ar-emp-sub">{{ employeeSubline }}</p>
           </div>
         </div>
 
+        <p class="ar-section">{{ $t("user.attendance_request.request_details") }}</p>
+        <div class="ar-card">
+          <div v-for="row in detailRows" :key="row.key" class="ar-card-row">
+            <span class="ar-card-key">{{ $t(`user.attendance_request.${row.key}`) }}</span>
+            <span class="ar-card-value">{{ row.value }}</span>
+          </div>
+        </div>
+
+        <template v-if="details.explanation">
+          <p class="ar-section">{{ $t("user.attendance_request.explanation") }}</p>
+          <div class="ar-input ar-input--readonly">{{ details.explanation }}</div>
+        </template>
+
         <!-- AC-5: only the approver, while the request is pending -->
-        <ion-row v-if="canApprove" class="ion-margin-top">
-          <ion-col>
-            <ion-button color="danger" expand="block" shape="round" @click="confirmAction = 'reject'">
-              {{ $t("user.attendance_request.reject") }}
-            </ion-button>
-          </ion-col>
-          <ion-col>
-            <ion-button color="success" expand="block" shape="round" @click="confirmAction = 'approve'">
-              {{ $t("user.attendance_request.approve") }}
-            </ion-button>
-          </ion-col>
-        </ion-row>
+        <div v-if="canApprove" class="ar-actions">
+          <button type="button" class="ar-action ar-action--approve" @click="confirmAction = 'approve'">
+            ✓ {{ $t("user.attendance_request.approve") }}
+          </button>
+          <button type="button" class="ar-action ar-action--reject" @click="confirmAction = 'reject'">
+            ✕ {{ $t("user.attendance_request.reject") }}
+          </button>
+        </div>
       </div>
     </ion-content>
 
     <ion-modal :is-open="Boolean(confirmAction)" @didDismiss="confirmAction = null">
-      <ion-row class="attendance-request-confirm ion-align-items-center ion-justify-content-center">
-        <div class="attendance-request-confirm-card">
+      <ion-row class="ar-confirm ion-align-items-center ion-justify-content-center">
+        <div class="ar-confirm-card">
           <div
             :class="
               confirmAction === 'approve'
-                ? 'attendance-request-confirm-card-icon-wrapper-accept'
-                : 'attendance-request-confirm-card-icon-wrapper-reject'
+                ? 'ar-confirm-card-icon-wrapper-accept'
+                : 'ar-confirm-card-icon-wrapper-reject'
             "
           >
             <IconCheck v-if="confirmAction === 'approve'" />
             <IconClose v-else />
           </div>
-          <p class="attendance-request-confirm-card-title">
+          <p class="ar-confirm-card-title">
             {{
               confirmAction === "approve"
                 ? $t("user.attendance_request.approve_title")
                 : $t("user.attendance_request.reject_title")
             }}
           </p>
-          <p class="attendance-request-confirm-card-description">
+          <p class="ar-confirm-card-description">
             {{ $t("user.attendance_request.confirm_text") }}
           </p>
           <ion-row class="ion-justify-content-end">
             <ion-button
-              class="attendance-request-confirm-card-back"
+              class="ar-confirm-card-back"
               fill="clear"
               :disabled="isActing"
               @click="confirmAction = null"
@@ -224,65 +205,23 @@ onIonViewWillEnter(fetchDetails);
 </template>
 
 <style scoped lang="scss">
-// Colours follow the Leave details screen.
-.attendance-request-page {
-  --padding-top: 0;
-  --padding-bottom: 24px;
-  --padding-start: 0;
-  --padding-end: 0;
+@use "./attendanceRequest.scss";
 
-  &-header {
-    position: sticky;
-    top: 0;
-    padding: 0 15px;
-    z-index: 1;
-    background: #191c1d;
-  }
+.ar-details-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 4px 2px 14px;
 }
 
-.attendance-request-details {
-  padding: 16px;
-
-  &-title {
-    font-size: 0.875rem;
-    line-height: 1.25rem;
-    font-weight: 500;
-    margin: 0 6px 16px;
-  }
-
-  &-card {
-    padding: 24px 16px;
-    border-radius: 16px;
-    background: #1e2529;
-
-    &-label {
-      margin: 0;
-      font-size: 0.875rem;
-      line-height: 1.25rem;
-      color: #8b9298;
-    }
-
-    &-value {
-      margin: 4px 0;
-      font-size: 1rem;
-      line-height: 1.5rem;
-      color: #e0e3e3;
-    }
-
-    &-sub {
-      margin: 0;
-      font-size: 0.75rem;
-      line-height: 1rem;
-      color: #8b9298;
-    }
-
-    &-value-wrapper:not(:first-child) {
-      margin-top: 16px;
-    }
-  }
+.ar-details-name {
+  font-size: 0.8125rem;
+  color: #8b9298;
 }
 
-.attendance-request-confirm {
+// Confirmation dialog: same as the Leave approve/reject dialog.
+.ar-confirm {
   height: 100%;
 
   &-card {
