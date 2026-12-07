@@ -1,32 +1,37 @@
 <script setup>
+// Mirrors views/leaves/LeaveCreatePage.vue: same fields, fonts, colours and spacing.
 import {
   IonButton,
+  IonCheckbox,
+  IonCol,
   IonContent,
   IonHeader,
-  IonIcon,
+  IonInput,
   IonItem,
   IonList,
   IonModal,
   IonPage,
   IonRow,
   IonSearchbar,
+  IonSelect,
+  IonSelectOption,
   IonSpinner,
+  IonTextarea,
   IonTitle,
-  IonToggle,
   IonToolbar,
   onIonViewWillEnter,
   useIonRouter,
 } from "@ionic/vue";
 import { computed, reactive, ref, shallowRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
-import { calendarOutline } from "ionicons/icons";
+import { chevronDownOutline } from "ionicons/icons";
 import PageHeader from "@/components/common/PageHeader.vue";
 import Datepicker from "@/components/base/Datepicker.vue";
 import attendanceRequest from "@/api/attendance_request";
 import { useCustomToast } from "@/composable/toast.js";
 import useDateHelper from "@/composable/useDateHelper";
 import { useLangStore } from "@/store/lang.js";
-import { ATTENDANCE_REQUEST_REASONS, initials, reasonKey } from "@/utils/attendanceRequest";
+import { ATTENDANCE_REQUEST_REASONS, reasonKey } from "@/utils/attendanceRequest";
 
 const router = useIonRouter();
 const langStore = useLangStore();
@@ -42,6 +47,7 @@ const employee = ref({});
 const shiftTypes = ref([]);
 
 const today = () => dayjs().startOf("day").toDate();
+const formattedCurrentDate = formatDate(new Date(), "DD MMM, YYYY");
 
 const form = reactive({
   reason: "",
@@ -60,7 +66,12 @@ const errors = reactive({
 const isFromDatePickerOpen = shallowRef(false);
 const isToDatePickerOpen = shallowRef(false);
 
-// Shift picker: a searchable list in a modal, like Reliever on the Leave form.
+const selectedDateDifference = computed(() => {
+  if (!form.from_date || !form.to_date) return null;
+  return dayjs(form.to_date).startOf("day").diff(dayjs(form.from_date).startOf("day"), "day") + 1;
+});
+
+// Shift picker: a searchable list in a modal, as Reliever on the Leave form.
 const isShiftModalOpen = shallowRef(false);
 const shiftSearch = ref("");
 const filteredShiftTypes = computed(() => {
@@ -76,10 +87,6 @@ const selectShift = (shift) => {
   form.shift = shift;
   isShiftModalOpen.value = false;
 };
-
-const employeeSubline = computed(() =>
-  [employee.value.employee_id, employee.value.department].filter(Boolean).join(" · "),
-);
 
 const triggerBack = () => {
   router.push("/attendance-request");
@@ -143,7 +150,7 @@ const fetchDefaults = async () => {
 const validateForm = () => {
   errors.reason = !form.reason;
   // Explanation is mandatory on the desk form.
-  errors.explanation = !form.explanation.trim();
+  errors.explanation = !(form.explanation || "").trim();
   return !errors.reason && !errors.explanation;
 };
 
@@ -181,212 +188,357 @@ onIonViewWillEnter(async () => {
 
 <template>
   <ion-page>
-    <ion-content class="ion-padding ar-page">
+    <ion-content class="ion-padding leaves-page">
       <PageHeader
-        :title="$t('user.attendance_request.title')"
-        class="ar-page-header"
+        :title="$t('user.attendance_request.new_request_title')"
+        class="leaves-page-header"
         @click-back="triggerBack"
       />
 
-      <div class="ar-body">
+      <div class="leaves-create">
         <ion-row v-if="isLoading" class="ion-justify-content-center ion-margin-top">
           <ion-spinner name="crescent" />
         </ion-row>
 
         <template v-else>
-          <!-- AC-1: read-only employee details -->
-          <div class="ar-emp-card">
-            <div class="ar-avatar">{{ initials(employee.employee_name) }}</div>
-            <div>
-              <p class="ar-emp-name">{{ employee.employee_name }}</p>
-              <p class="ar-emp-sub">{{ employeeSubline }}</p>
-              <p v-if="employee.company" class="ar-emp-sub">{{ employee.company }}</p>
-            </div>
+          <!-- AC-1: read-only employee details, in the Leave balance card style -->
+          <p class="leaves-create-label">
+            {{ $t("user.attendance_request.employee_details") }}
+          </p>
+          <div class="leaves-create-detail-card">
+            <ion-row
+              class="leaves-create-detail-card-total-leaves leaves-create-detail-card-stats ion-align-items-center ion-justify-content-between"
+            >
+              <p>{{ $t("user.attendance_request.employee") }}</p>
+              <span>{{ employee.employee_name }}</span>
+            </ion-row>
+            <ion-row
+              class="leaves-create-detail-card-stats ion-align-items-center ion-justify-content-between"
+            >
+              <p>{{ $t("user.attendance_request.employee_id") }}</p>
+              <span>{{ employee.employee_id }}</span>
+            </ion-row>
+            <ion-row
+              v-if="employee.department"
+              class="leaves-create-detail-card-stats ion-align-items-center ion-justify-content-between"
+            >
+              <p>{{ $t("user.attendance_request.department") }}</p>
+              <span class="leaves-create-detail-card-value">{{ employee.department }}</span>
+            </ion-row>
+            <ion-row
+              v-if="employee.company"
+              class="leaves-create-detail-card-stats ion-align-items-center ion-justify-content-between"
+            >
+              <p>{{ $t("user.attendance_request.company") }}</p>
+              <span class="leaves-create-detail-card-value">{{ employee.company }}</span>
+            </ion-row>
           </div>
 
-          <div class="ar-field">
-            <p class="ar-label">
-              {{ $t("user.attendance_request.reason") }}<span class="ar-req">*</span>
+          <div class="ion-margin-top">
+            <p class="leaves-create-label leaves-create-label__required">
+              {{ $t("user.attendance_request.reason") }}
             </p>
-            <div class="ar-choice" :class="{ 'ar-choice--invalid': errors.reason }" role="radiogroup">
-              <button
+            <ion-select
+              v-model="form.reason"
+              :placeholder="$t('user.attendance_request.select_reason')"
+              interface="action-sheet"
+              :interface-options="{
+                buttons: [],
+                cssClass: 'ion-select__hidden-cancel',
+              }"
+              class="ion-select__hidden-cancel"
+              :class="{ 'ion-touched ion-invalid': errors.reason }"
+              :toggleIcon="chevronDownOutline"
+              fill="outline"
+            >
+              <ion-select-option
                 v-for="reason in ATTENDANCE_REQUEST_REASONS"
                 :key="reason"
-                type="button"
-                role="radio"
-                class="ar-choice-btn"
-                :class="{ 'ar-choice-btn--active': form.reason === reason }"
-                :aria-checked="form.reason === reason"
-                @click="form.reason = reason"
+                :value="reason"
               >
                 {{ $t(reasonKey(reason)) }}
-              </button>
-            </div>
-            <p v-if="errors.reason" class="ar-error">{{ $t("utils.required") }}</p>
+              </ion-select-option>
+            </ion-select>
+            <span
+              class="leaves-create-label-required leaves-create-label__required"
+              :class="{ 'text-danger leaves-create-label__required-danger': errors.reason }"
+            >
+              {{ $t("utils.required") }}
+            </span>
           </div>
 
-          <div class="ar-grid ar-field">
-            <div>
-              <p class="ar-label">
-                {{ $t("user.attendance_request.from_date") }}<span class="ar-req">*</span>
+          <ion-row class="ion-margin-top">
+            <ion-col size="6">
+              <p class="leaves-create-label leaves-create-label__required">
+                {{ $t("user.attendance_request.from_date") }}
               </p>
-              <button type="button" class="ar-input" @click="isFromDatePickerOpen = true">
-                {{ formatDate(form.from_date, "DD MMM YYYY") }}
-                <ion-icon :icon="calendarOutline" class="ar-input-icon" />
-              </button>
-            </div>
-            <div>
-              <p class="ar-label">
-                {{ $t("user.attendance_request.to_date") }}<span class="ar-req">*</span>
+              <ion-input
+                fill="outline"
+                readonly
+                :placeholder="$t('user.attendance_request.from_date')"
+                :value="formatDate(form.from_date, 'DD-MM-YYYY')"
+                @ion-focus="isFromDatePickerOpen = true"
+              />
+              <span class="leaves-create-label-required leaves-create-label__required">
+                {{ $t("utils.required") }}
+              </span>
+            </ion-col>
+            <ion-col size="6">
+              <p class="leaves-create-label leaves-create-label__required">
+                {{ $t("user.attendance_request.to_date") }}
               </p>
-              <button type="button" class="ar-input" @click="isToDatePickerOpen = true">
-                {{ formatDate(form.to_date, "DD MMM YYYY") }}
-                <ion-icon :icon="calendarOutline" class="ar-input-icon" />
-              </button>
-            </div>
-          </div>
+              <ion-input
+                fill="outline"
+                readonly
+                :placeholder="$t('user.attendance_request.to_date')"
+                :value="formatDate(form.to_date, 'DD-MM-YYYY')"
+                @ion-focus="isToDatePickerOpen = true"
+              />
+              <span class="leaves-create-label-required leaves-create-label__required">
+                {{ $t("utils.required") }}
+              </span>
+            </ion-col>
+          </ion-row>
+          <Datepicker
+            :lang="langStore.lang"
+            :is-open="isFromDatePickerOpen"
+            :min-date="today()"
+            v-model="form.from_date"
+            @cancel="isFromDatePickerOpen = false"
+            @ok="isFromDatePickerOpen = false"
+          />
+          <Datepicker
+            :lang="langStore.lang"
+            :is-open="isToDatePickerOpen"
+            :min-date="form.from_date"
+            v-model="form.to_date"
+            @cancel="isToDatePickerOpen = false"
+            @ok="isToDatePickerOpen = false"
+          />
 
           <!-- Half Day is not offered: the desk hides it and approval marks whole days. -->
-          <div class="ar-card ar-field">
-            <div class="ar-card-row">
-              <span class="ar-card-switch-label">{{ $t("user.attendance_request.include_holidays") }}</span>
-              <ion-toggle
-                v-model="form.include_holidays"
-                class="ar-toggle"
-                :aria-label="$t('user.attendance_request.include_holidays')"
-              />
-            </div>
-          </div>
+          <ion-item lines="none" class="leaves-create-checkbox ion-margin-top">
+            <ion-checkbox v-model="form.include_holidays" label-placement="end" justify="start">
+              {{ $t("user.attendance_request.include_holidays") }}
+            </ion-checkbox>
+          </ion-item>
 
           <!-- AC-2: Shift only for shift-working employees, picked like Reliever on the Leave form -->
-          <div v-if="employee.shift_working" class="ar-field">
-            <p class="ar-label">{{ $t("user.attendance_request.shift") }}</p>
+          <div v-if="employee.shift_working" class="ion-margin-top">
+            <p class="leaves-create-label">{{ $t("user.attendance_request.shift") }}:</p>
             <ion-searchbar
-              class="ar-searchbar"
               :value="form.shift || ''"
               readonly
               :placeholder="$t('user.attendance_request.select_shift')"
               @click="openShiftModal"
             />
+            <ion-modal :is-open="isShiftModalOpen" @did-dismiss="isShiftModalOpen = false">
+              <ion-header>
+                <ion-toolbar>
+                  <ion-title>{{ $t("user.attendance_request.select_shift_title") }}</ion-title>
+                </ion-toolbar>
+              </ion-header>
+              <ion-content>
+                <ion-searchbar
+                  v-model="shiftSearch"
+                  debounce="300"
+                  :placeholder="$t('user.attendance_request.search_shift')"
+                />
+                <ion-list class="scrollable-list">
+                  <ion-item v-if="form.shift" @click="selectShift(null)">
+                    {{ $t("user.attendance_request.clear_shift") }}
+                  </ion-item>
+                  <ion-item v-for="shift in filteredShiftTypes" :key="shift" @click="selectShift(shift)">
+                    {{ shift }}
+                  </ion-item>
+                </ion-list>
+              </ion-content>
+            </ion-modal>
           </div>
 
-          <div class="ar-field">
-            <p class="ar-label">
-              {{ $t("user.attendance_request.explanation") }}<span class="ar-req">*</span>
+          <div class="ion-margin-top">
+            <p class="leaves-create-label leaves-create-label__required">
+              {{ $t("user.attendance_request.explanation") }}
             </p>
-            <textarea
+            <ion-textarea
               v-model="form.explanation"
-              class="ar-textarea"
-              :class="{ 'ar-textarea--invalid': errors.explanation }"
-              rows="3"
+              :class="{ 'ion-touched ion-invalid': errors.explanation }"
+              fill="outline"
+              rows="6"
               :placeholder="$t('user.attendance_request.explanation_placeholder')"
             />
-            <p v-if="errors.explanation" class="ar-error">{{ $t("utils.required") }}</p>
+            <span
+              class="leaves-create-label-required leaves-create-label__required"
+              :class="{ 'text-danger leaves-create-label__required-danger': errors.explanation }"
+            >
+              {{ $t("utils.required") }}
+            </span>
           </div>
 
-          <p class="ar-section">{{ $t("user.attendance_request.approver") }}</p>
-          <div class="ar-card">
-            <div class="ar-card-row">
-              <span class="ar-card-key">{{ $t("user.attendance_request.approver") }}</span>
-              <span class="ar-card-value">
+          <div class="ion-margin-top leaves-create-summary-card">
+            <div>
+              <p class="leaves-create-summary-card-label">
+                {{ $t("user.attendance_request.posting_date") }}
+              </p>
+              <span class="leaves-create-summary-card-value">{{ formattedCurrentDate }}</span>
+            </div>
+
+            <div
+              v-if="typeof selectedDateDifference === 'number'"
+              class="leaves-create-summary-card-value-wrapper"
+            >
+              <p class="leaves-create-summary-card-label">
+                {{ $t("user.attendance_request.total_days") }}
+              </p>
+              <span class="leaves-create-summary-card-value">{{ selectedDateDifference }}</span>
+            </div>
+
+            <div class="leaves-create-summary-card-value-wrapper">
+              <p class="leaves-create-summary-card-label">
+                {{ $t("user.attendance_request.approver") }}
+              </p>
+              <span class="leaves-create-summary-card-value">
                 {{ employee.approver_name || $t("user.attendance_request.no_approver") }}
               </span>
             </div>
           </div>
 
-          <ion-button class="ar-submit" expand="block" :disabled="isSubmitting" @click="onSubmit">
+          <ion-button
+            shape="round"
+            class="ion-margin-top"
+            expand="block"
+            :disabled="isSubmitting"
+            @click="onSubmit"
+          >
             <ion-spinner v-if="isSubmitting" name="crescent" />
             <span v-else>{{ $t("user.attendance_request.submit") }}</span>
           </ion-button>
         </template>
-
-        <Datepicker
-          :lang="langStore.lang"
-          :is-open="isFromDatePickerOpen"
-          :min-date="today()"
-          v-model="form.from_date"
-          @cancel="isFromDatePickerOpen = false"
-          @ok="isFromDatePickerOpen = false"
-        />
-        <Datepicker
-          :lang="langStore.lang"
-          :is-open="isToDatePickerOpen"
-          :min-date="form.from_date"
-          v-model="form.to_date"
-          @cancel="isToDatePickerOpen = false"
-          @ok="isToDatePickerOpen = false"
-        />
-
-        <ion-modal :is-open="isShiftModalOpen" @did-dismiss="isShiftModalOpen = false">
-          <ion-header>
-            <ion-toolbar>
-              <ion-title>{{ $t("user.attendance_request.select_shift_title") }}</ion-title>
-            </ion-toolbar>
-          </ion-header>
-          <ion-content>
-            <ion-searchbar
-              v-model="shiftSearch"
-              debounce="300"
-              :placeholder="$t('user.attendance_request.search_shift')"
-            />
-            <ion-list class="ar-shift-list">
-              <ion-item v-if="form.shift" button @click="selectShift(null)">
-                <span class="ar-shift-clear">{{ $t("user.attendance_request.clear_shift") }}</span>
-              </ion-item>
-              <ion-item
-                v-for="shift in filteredShiftTypes"
-                :key="shift"
-                button
-                :class="{ 'ar-shift-selected': shift === form.shift }"
-                @click="selectShift(shift)"
-              >
-                {{ shift }}
-              </ion-item>
-              <ion-item v-if="!filteredShiftTypes.length" lines="none">
-                <span class="ar-shift-clear">{{ $t("user.attendance_request.no_shift_match") }}</span>
-              </ion-item>
-            </ion-list>
-          </ion-content>
-        </ion-modal>
       </div>
     </ion-content>
   </ion-page>
 </template>
 
 <style scoped lang="scss">
-@use "./attendanceRequest.scss";
+// Copied from views/leaves/LeaveCreatePage.vue so both forms look the same.
+.leaves-page {
+  --padding-top: 0;
+  --padding-bottom: 24px;
+  --padding-start: 0;
+  --padding-end: 0;
 
-.ar-searchbar {
-  padding: 0;
-  --background: #1e2529;
-  --border-radius: 12px;
-  --box-shadow: none;
-  --placeholder-color: #8b9298;
-  --placeholder-opacity: 1;
-  --color: #e0e3e3;
-  --icon-color: #8b9298;
-  min-height: 46px;
-  border: 1px solid #364955;
-  border-radius: 12px;
+  &-header {
+    position: sticky;
+    top: 0;
+    padding: 0 15px;
+    z-index: 5;
+    background: #191c1d;
+  }
 }
 
-.ar-shift-list {
+.leaves-create {
+  padding: 0 16px 0;
+
+  &-label-required {
+    margin: 4px 16px;
+    font-size: 0.75rem;
+    line-height: 1rem;
+    color: #8b9298;
+  }
+
+  &-label {
+    color: #c0c7cd;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    margin: 0 0 8px;
+
+    &__required {
+      &:after {
+        content: "*";
+        color: #8b9298;
+      }
+
+      &-danger {
+        &:after {
+          content: "*";
+          color: #ffb4a9;
+        }
+      }
+    }
+  }
+
+  &-detail-card {
+    padding: 16px;
+    border-radius: 16px;
+    background: #1e2529;
+
+    p {
+      margin: 0;
+    }
+
+    &-stats {
+      &:not(:first-child) {
+        margin-top: 20px;
+      }
+
+      flex-wrap: nowrap;
+      gap: 12px;
+      font-size: 1rem;
+      line-height: 1.5rem;
+      color: #8b9298;
+    }
+
+    &-total-leaves {
+      color: #c0c7cd;
+    }
+
+    &-value {
+      text-align: end;
+    }
+  }
+
+  &-checkbox {
+    --padding-start: 0;
+    --background: transparent;
+    color: #c0c7cd;
+  }
+
+  &-summary-card {
+    padding: 16px;
+    border-radius: 16px;
+    background: #1e2529;
+
+    p {
+      margin: 0;
+    }
+
+    &-label {
+      margin-bottom: 4px;
+      font-size: 0.875rem;
+      line-height: 1.25rem;
+      color: #8b9298;
+    }
+
+    &-value {
+      font-size: 1rem;
+      line-height: 1.5rem;
+      color: #e0e3e3;
+    }
+
+    &-value-wrapper {
+      margin-top: 8px;
+    }
+  }
+}
+
+.scrollable-list {
   max-height: 70vh;
   overflow-y: auto;
 }
 
-.ar-shift-selected {
-  --color: #c1e8ff;
-  font-weight: 600;
-}
-
-.ar-shift-clear {
-  color: #8b9298;
-}
-
 @media (max-width: 767px) {
-  .ar-shift-list {
-    max-height: 60vh;
+  .scrollable-list {
+    max-height: 50vh;
   }
 }
 </style>
