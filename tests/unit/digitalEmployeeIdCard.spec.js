@@ -15,16 +15,8 @@ import DigitalEmployeeIdCard from "@/components/DigitalEmployeeIdCard.vue";
 import profile from "@/api/profile";
 import { useUserStore } from "@/store/user.js";
 
-const { locale } = vi.hoisted(() => ({ locale: { value: "en" } }));
-
 vi.mock("@ionic/vue", () => ({
   IonSpinner: { name: "IonSpinner", template: "<div class='spinner' />" },
-}));
-vi.mock("vue-i18n", () => ({
-  useI18n: () => ({ locale, t: (key) => key }),
-}));
-vi.mock("@/composable/useDisplayImage", () => ({
-  default: () => ({ formatImageUrl: (url) => (url ? `https://one-fm.test${url}` : null) }),
 }));
 vi.mock("@/api/profile", () => ({
   default: { getDigitalEmployeeId: vi.fn() },
@@ -61,7 +53,6 @@ beforeEach(() => {
   setActivePinia(createPinia());
   const userStore = useUserStore();
   userStore.user = { employee_id: "2505001KW096" };
-  locale.value = "en";
   vi.clearAllMocks();
 });
 
@@ -101,11 +92,18 @@ describe("an issued card", () => {
     );
   });
 
-  test("shows the employee id and is not marked as pending", async () => {
+  test("captions the QR with the scan hint, not a warning", async () => {
     const wrapper = await mountCard(CARD);
 
-    expect(wrapper.text()).toContain("2505001KW096");
+    expect(wrapper.find("[data-test='scan-hint']").exists()).toBe(true);
     expect(wrapper.find("[data-test='not-issued']").exists()).toBe(false);
+  });
+
+  test("leaves the name and designation to the Profile screen above it", async () => {
+    const wrapper = await mountCard(CARD);
+
+    expect(wrapper.text()).not.toContain("Mostafa Yousef Hasan");
+    expect(wrapper.text()).not.toContain("Junior HR Generalist");
   });
 
   test("never renders the civil id, even if the server sends one", async () => {
@@ -116,11 +114,19 @@ describe("an issued card", () => {
 });
 
 describe("a card that has not been issued yet", () => {
-  test("is shown and marked rather than hidden", async () => {
+  test("the QR is still shown, captioned with the warning in place of the hint", async () => {
     const wrapper = await mountCard({ ...CARD, is_issued: false });
 
-    expect(wrapper.find("[data-test='not-issued']").exists()).toBe(true);
     expect(wrapper.find(".digital-id-qr img").exists()).toBe(true);
+    expect(wrapper.find("[data-test='not-issued']").exists()).toBe(true);
+    expect(wrapper.find("[data-test='scan-hint']").exists()).toBe(false);
+  });
+
+  test("the warning sits below the QR, not above it", async () => {
+    const wrapper = await mountCard({ ...CARD, is_issued: false });
+    const html = wrapper.html();
+
+    expect(html.indexOf("<img")).toBeLessThan(html.indexOf("not-issued"));
   });
 });
 
@@ -151,21 +157,20 @@ describe("when there is no card", () => {
   });
 });
 
-describe("Arabic", () => {
-  test("prefers the Arabic name and designation when the app is in Arabic", async () => {
-    locale.value = "ar";
-
+describe("the caption is translated", () => {
+  test("the scan hint comes from the locale, not hard-coded English", async () => {
     const wrapper = await mountCard(CARD);
 
-    expect(wrapper.text()).toContain("مصطفى يوسف شعبان حسن");
-    expect(wrapper.text()).not.toContain("Mostafa Yousef Hasan");
+    expect(wrapper.find("[data-test='scan-hint']").text()).toBe(
+      "user.profile.digital_id.scan_hint",
+    );
   });
 
-  test("falls back to the English name when there is no Arabic one", async () => {
-    locale.value = "ar";
+  test("the warning comes from the locale too", async () => {
+    const wrapper = await mountCard({ ...CARD, is_issued: false });
 
-    const wrapper = await mountCard({ ...CARD, employee_name_in_arabic: "" });
-
-    expect(wrapper.text()).toContain("Mostafa Yousef Hasan");
+    expect(wrapper.find("[data-test='not-issued']").text()).toBe(
+      "user.profile.digital_id.not_issued",
+    );
   });
 });

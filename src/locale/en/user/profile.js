@@ -21,12 +21,6 @@ export default {
   set_profile_image: "Set Profile Image",
   digital_id: {
     title: "Digital Employee ID",
-    open: "Show Digital Employee ID",
-    close: "Close",
-    employee_id: "Employee ID",
-    designation: "Designation",
-    joined: "Date of Joining",
-    nationality: "Nationality",
     scan_hint: "Show this QR code to be identified.",
     not_issued: "Not yet issued. This card is still being processed and cannot be used as proof of identity.",
     none: "You do not have a Digital Employee ID yet. Please contact HR.",

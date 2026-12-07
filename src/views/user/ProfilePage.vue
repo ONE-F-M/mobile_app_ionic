@@ -273,35 +273,9 @@ onIonViewWillEnter(async () => {
                 </div>
               </ion-content>
             </ion-modal>
-            <div id="digital-id-trigger" class="profile-details digital-id-row">
-              <div class="profile-small-info text-dark-tint">
-                <div class="profile-name title-medium">
-                  {{ $t("user.profile.digital_id.title") }}
-                </div>
-                <div class="profile-id body-small">
-                  {{ $t("user.profile.digital_id.open") }}
-                </div>
-              </div>
-
-              <div class="action-button icon icon-arrow-back">
-                <ion-icon
-                  class="text-dark-tint"
-                  color="light"
-                  :icon="chevronForwardOutline"
-                />
-              </div>
-            </div>
-
-            <ion-modal
-              class="full-profile-modal"
-              trigger="digital-id-trigger"
-              :initial-breakpoint="0.75"
-              :breakpoints="[0, 0.75, 1]"
-            >
-              <ion-content class="full-profile-content ion-padding">
-                <DigitalEmployeeIdCard />
-              </ion-content>
-            </ion-modal>
+            <!-- WI-005238: the Digital Employee ID QR, inline on the Profile
+                 screen. Name and employee id are already shown above it. -->
+            <DigitalEmployeeIdCard />
 
             <div class="profile-stats body-medium">
               <div class="profile-stats-block">
@@ -484,15 +458,6 @@ onIonViewWillEnter(async () => {
   --padding-bottom: 24px;
   --padding-start: 15px;
   --padding-end: 15px;
-}
-
-/* WI-005238: the Digital Employee ID row reuses the profile row layout but has no
-   avatar, so it needs its own leading space and a rule above it. */
-.digital-id-row {
-  margin-top: 8px;
-  padding-top: 12px;
-  border-top: 1px solid rgba(128, 128, 128, 0.2);
-  height: auto;
 }
 
 .profile-details {
