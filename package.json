@@ -37,6 +37,7 @@
     "@sentry/capacitor": "4.3.0",
     "@sentry/vue": "10.69.0",
     "axios": "^1.6.8",
+    "clsx": "^2.1.1",
     "dayjs": "^1.11.10",
     "dotenv": "^17.4.2",
     "firebase": "^11.0.2",
