@@ -1,9 +1,14 @@
 <script setup>
+// Mirrors views/leaves/LeavesListPage.vue: same switcher, rows, icons, fonts and colours.
 import {
   IonButton,
+  IonCol,
   IonContent,
+  IonLabel,
   IonPage,
   IonRow,
+  IonSegment,
+  IonSegmentButton,
   IonSpinner,
   IonText,
   onIonViewWillEnter,
@@ -20,12 +25,7 @@ import IconBlock from "@/components/icon/Block.vue";
 import attendanceRequest from "@/api/attendance_request";
 import { useCustomToast } from "@/composable/toast.js";
 import useDateHelper from "@/composable/useDateHelper";
-import {
-  ATTENDANCE_REQUEST_STATUS,
-  badgeClass,
-  reasonKey,
-  statusClass,
-} from "@/utils/attendanceRequest";
+import { ATTENDANCE_REQUEST_STATUS, reasonKey, statusClass } from "@/utils/attendanceRequest";
 
 const router = useIonRouter();
 const { showErrorToast } = useCustomToast();
@@ -40,18 +40,13 @@ const view = ref(VIEW.MINE);
 const isLoading = ref(false);
 const requestsByView = ref({ [VIEW.MINE]: [], [VIEW.TO_APPROVE]: [] });
 const requests = computed(() => requestsByView.value[view.value] || []);
-const pendingCount = computed(() => requestsByView.value[VIEW.TO_APPROVE].length);
 
-// Same status icons as the Leave list: approved check, rejected cross,
-// cancelled block, and the person-with-clock for anything still waiting.
-const STATUS_ICON = {
-  [ATTENDANCE_REQUEST_STATUS.APPROVED]: IconCheck,
-  [ATTENDANCE_REQUEST_STATUS.REJECTED]: IconClose,
-  [ATTENDANCE_REQUEST_STATUS.CANCELLED]: IconBlock,
+const formatDateToDisplay = (date, format = "DD-MM-YYYY") =>
+  date ? dayjs(date).format(format) : "";
+
+const changeView = (e) => {
+  view.value = e.detail.value;
 };
-const statusIcon = (state) => STATUS_ICON[state] || IconAccountClock;
-
-const formatDateToDisplay = (date) => (date ? dayjs(date, "YYYY-MM-DD").format("DD MMM YYYY") : "");
 
 const triggerBack = () => {
   router.push("/home");
@@ -79,92 +74,112 @@ onIonViewWillEnter(fetchRequests);
 
 <template>
   <ion-page>
-    <ion-content class="ion-padding ar-page ar-list-page">
+    <ion-content class="ion-padding leaves-page">
       <PageHeader
-        class="ar-page-header"
+        class="leaves-page-header"
         :title="$t('user.attendance_request.title')"
         @click-back="triggerBack"
       />
 
-      <div class="ar-body">
-        <div class="ar-choice ar-list-switcher" role="tablist">
-          <button
-            type="button"
-            role="tab"
-            class="ar-choice-btn"
-            :class="{ 'ar-choice-btn--active': view === VIEW.MINE }"
-            :aria-selected="view === VIEW.MINE"
-            @click="view = VIEW.MINE"
-          >
-            {{ $t("user.attendance_request.my_requests") }}
-          </button>
-          <button
-            type="button"
-            role="tab"
-            class="ar-choice-btn"
-            :class="{ 'ar-choice-btn--active': view === VIEW.TO_APPROVE }"
-            :aria-selected="view === VIEW.TO_APPROVE"
-            @click="view = VIEW.TO_APPROVE"
-          >
-            {{ $t("user.attendance_request.to_approve") }}
-            <span v-if="pendingCount" class="ar-count">{{ pendingCount }}</span>
-          </button>
-        </div>
-
-        <ion-row v-if="isLoading" class="ion-justify-content-center ion-margin-top">
-          <ion-spinner name="crescent" />
-        </ion-row>
-
-        <p v-else-if="!requests.length" class="ar-empty">
-          {{
-            view === VIEW.MINE
-              ? $t("user.attendance_request.no_requests")
-              : $t("user.attendance_request.no_pending")
-          }}
-        </p>
-
-        <div v-else class="ar-list">
-          <button
-            v-for="request in requests"
-            :key="request.name"
-            type="button"
-            class="ar-list-card"
-            @click="router.push(`/attendance-request/${request.name}`)"
-          >
-            <div class="ar-list-icon-wrapper">
-              <div class="ar-list-icon-circle" :class="statusClass(request.workflow_state)">
-                <component :is="statusIcon(request.workflow_state)" class="ar-list-icon" />
-              </div>
-              <span class="ar-list-reason">{{ $t(reasonKey(request.reason)) }}</span>
-            </div>
-
-            <div class="ar-list-content">
-              <div class="ar-list-top">
-                <span class="ar-badge" :class="badgeClass(request.workflow_state)">
-                  {{ request.workflow_state }}
-                </span>
-                <span class="ar-list-name">{{ request.name }}</span>
-              </div>
-              <p v-if="view === VIEW.TO_APPROVE" class="ar-list-employee">
-                {{ request.employee_name }}
-              </p>
-              <p class="ar-list-dates">
-                {{ formatDateToDisplay(request.from_date) }}
-                <span v-if="request.to_date !== request.from_date">
-                  → {{ formatDateToDisplay(request.to_date) }}
-                </span>
-              </p>
-            </div>
-
-            <ArrowRight class="ar-list-chevron" />
-          </button>
-        </div>
+      <div class="leaves-page-switcher-wrapper">
+        <ion-segment class="leaves-page-switcher" :value="view" @ionChange="changeView">
+          <ion-segment-button class="leaves-page-switcher-button" :value="VIEW.MINE">
+            <ion-label class="leaves-page-switcher-button-label">
+              <IconCheck v-if="view === VIEW.MINE" class="leaves-page-my-leaves-icon" />
+              {{ $t("user.attendance_request.my_requests") }}
+            </ion-label>
+          </ion-segment-button>
+          <ion-segment-button class="leaves-page-switcher-button" :value="VIEW.TO_APPROVE">
+            <ion-label class="leaves-page-switcher-button-label">
+              <IconCheck v-if="view === VIEW.TO_APPROVE" class="leaves-page-my-leaves-icon" />
+              {{ $t("user.attendance_request.to_approve") }}
+            </ion-label>
+          </ion-segment-button>
+        </ion-segment>
       </div>
 
-      <ion-button class="ar-add-button" @click="router.push('/attendance-request/add')">
+      <ion-row v-if="isLoading" class="ion-justify-content-center ion-margin-top">
+        <ion-spinner name="crescent" />
+      </ion-row>
+
+      <p v-else-if="!requests.length" class="leaves-empty">
+        {{
+          view === VIEW.MINE
+            ? $t("user.attendance_request.no_requests")
+            : $t("user.attendance_request.no_pending")
+        }}
+      </p>
+
+      <div v-else class="leaves-wrapper">
+        <ion-row
+          v-for="request in requests"
+          :key="request.name"
+          class="leaves ion-align-items-center ion-justify-content-between"
+          @click="router.push(`/attendance-request/${request.name}`)"
+        >
+          <ion-row class="leaves-content ion-align-items-center">
+            <ion-col size="3">
+              <div class="leaves-icon-wrapper">
+                <IconCheck
+                  v-if="request.workflow_state === ATTENDANCE_REQUEST_STATUS.APPROVED"
+                  class="leaves-icon"
+                  :class="statusClass(request.workflow_state)"
+                />
+                <IconClose
+                  v-else-if="request.workflow_state === ATTENDANCE_REQUEST_STATUS.REJECTED"
+                  class="leaves-icon"
+                  :class="statusClass(request.workflow_state)"
+                />
+                <IconBlock
+                  v-else-if="request.workflow_state === ATTENDANCE_REQUEST_STATUS.CANCELLED"
+                  class="leaves-icon"
+                  :class="statusClass(request.workflow_state)"
+                />
+                <IconAccountClock
+                  v-else
+                  class="leaves-icon"
+                  :class="statusClass(request.workflow_state)"
+                />
+                <p class="leaves-type">{{ $t(reasonKey(request.reason)) }}</p>
+              </div>
+            </ion-col>
+            <div class="leaves-content-wrapper">
+              <p class="leaves-label-white">
+                <span :class="statusClass(request.workflow_state)">{{ request.workflow_state }}</span>
+                - {{ request.name }}
+              </p>
+              <p class="leaves-label-white">
+                <span class="leaves-label">{{ $t("user.leaves.card.from") }}:</span>
+                {{ formatDateToDisplay(request.from_date) }}
+                <span class="leaves-label">{{ $t("user.leaves.card.to") }}:</span>
+                {{ formatDateToDisplay(request.to_date) }}
+              </p>
+              <p class="leaves-label-white">
+                <span class="leaves-label">{{ $t("user.leaves.card.date_posted") }}:</span>
+                {{ formatDateToDisplay(request.creation, "DD MMM, YYYY") }}
+              </p>
+              <p
+                v-if="request.approver_name && view === VIEW.MINE"
+                class="leaves-label-white"
+              >
+                <span class="leaves-label">{{ $t("user.leaves.card.approver") }}:</span>
+                {{ request.approver_name }}
+              </p>
+              <p v-if="view === VIEW.TO_APPROVE" class="leaves-label-white">
+                {{ request.employee_name }}
+              </p>
+            </div>
+          </ion-row>
+          <ion-button fill="clear" class="leaves-redirect-button">
+            <ArrowRight />
+          </ion-button>
+        </ion-row>
+      </div>
+
+      <ion-button class="leaves-add-button" @click="router.push('/attendance-request/add')">
         <IconPlus />
         <ion-text>
-          <p class="ar-add-button-label">{{ $t("user.attendance_request.new_request") }}</p>
+          <p class="leaves-add-button-label">{{ $t("user.attendance_request.new_request") }}</p>
         </ion-text>
       </ion-button>
     </ion-content>
@@ -172,126 +187,154 @@ onIonViewWillEnter(fetchRequests);
 </template>
 
 <style scoped lang="scss">
-@use "./attendanceRequest.scss";
+// Copied from views/leaves/LeavesListPage.vue so both lists look the same.
+.leaves-page {
+  --padding-top: 0;
+  --padding-bottom: 24px;
+  --padding-start: 0;
+  --padding-end: 0;
 
-.ar-list-page {
-  // Room for the floating New Request button.
-  --padding-bottom: 104px;
+  &-switcher {
+    margin-top: 20px;
+    border: 2px solid #8b9298;
+    border-radius: 100px;
+
+    &-button {
+      --padding-top: 0;
+      --padding-bottom: 0;
+      --padding-start: 0;
+      --padding-end: 0;
+
+      --margin-top: 0;
+      --margin-bottom: 0;
+      --margin-start: 0;
+      --margin-end: 0;
+
+      --indicator-height: 0;
+
+      --color: #e0e3e3;
+
+      min-height: 40px;
+
+      &.segment-button-checked {
+        --color-checked: #d1e5f3;
+        background: #364955;
+      }
+
+      &:first-child {
+        border-right: 2px solid #8b9298;
+        border-bottom: 0 !important;
+        border-top-right-radius: 0;
+        border-bottom-right-radius: 0;
+      }
+
+      &:last-child {
+        border-top-left-radius: 0;
+        border-bottom-left-radius: 0;
+      }
+
+      &-label {
+        margin: 0;
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        font-size: 0.875rem;
+        line-height: 1.25rem;
+        font-weight: 500;
+        text-transform: none;
+      }
+
+      &::part(indicator) {
+        height: 20px;
+      }
+    }
+  }
+
+  &-switcher-wrapper {
+    padding: 0 15px;
+  }
+
+  &-my-leaves-icon {
+    width: 18px;
+    height: 18px;
+  }
+
+  &-header {
+    position: sticky;
+    top: 0;
+    padding: 0 15px;
+    z-index: 1;
+    background: #191c1d;
+  }
 }
 
-.ar-list-switcher {
-  margin: 8px 0 16px;
-}
-
-.ar-count {
-  display: inline-block;
-  min-width: 20px;
-  margin-inline-start: 6px;
-  padding: 0 6px;
-  border-radius: 999px;
-  background: #ffb68d;
-  color: #3a1a00;
-  font-size: 0.75rem;
-  font-weight: 600;
-  line-height: 20px;
-}
-
-.ar-empty {
-  margin: 48px 16px;
+.leaves-empty {
+  margin: 40px 16px;
   text-align: center;
   font-size: 0.875rem;
   color: #8b9298;
 }
 
-.ar-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+.leaves-wrapper {
+  margin-top: 26px;
 }
 
-.ar-list-card {
-  display: flex;
-  align-items: center;
+.leaves {
+  border-bottom: 1px solid var(--ion-color-medium-shade);
+  padding: 7px 8px 4px;
+  margin-bottom: 4px;
   gap: 12px;
-  width: 100%;
-  padding: 12px 10px 12px 12px;
-  border: 1px solid #364955;
-  border-radius: 14px;
-  background: #1e2529;
-  color: inherit;
-  font: inherit;
-  text-align: start;
+  flex-wrap: nowrap;
+
+  &-icon-wrapper {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    text-wrap: nowrap;
+  }
+
+  &-icon {
+    width: 42px;
+    height: 42px;
+  }
+
+  &-type {
+    margin: 8px 0 0;
+    font-size: 0.75rem;
+    line-height: 1rem;
+    color: #b5c9d7;
+    font-weight: 500;
+  }
+
+  .leaves-content {
+    flex-wrap: nowrap;
+    gap: 12px;
+    flex-grow: 1;
+  }
+
+  .leaves-label {
+    font-size: 0.75rem;
+    line-height: 1rem;
+    color: #8b9298;
+    &-white {
+      margin: 4px 0 0;
+      &:first-child {
+        margin-top: 0;
+      }
+      font-size: 0.75rem;
+      line-height: 1rem;
+      color: #e0e3e3;
+    }
+  }
+
+  &-redirect-button {
+    --padding-end: 10px;
+    --color: #d9d9d9;
+  }
 }
 
-.ar-list-icon-wrapper {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  width: 72px;
-  flex-shrink: 0;
-}
-
-.ar-list-icon-circle {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  background: #233036;
-}
-
-.ar-list-icon {
-  width: 26px;
-  height: 26px;
-}
-
-.ar-list-reason {
-  font-size: 0.6875rem;
-  line-height: 0.875rem;
-  font-weight: 500;
-  text-align: center;
-  color: #b5c9d7;
-}
-
-.ar-list-content {
-  flex: 1;
-  min-width: 0;
-}
-
-.ar-list-top {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.ar-list-name {
-  font-size: 0.75rem;
-  color: #8b9298;
-}
-
-.ar-list-employee {
-  margin: 6px 0 0;
-  font-size: 0.9375rem;
-  font-weight: 500;
-  color: #e0e3e3;
-}
-
-.ar-list-dates {
-  margin: 6px 0 0;
-  font-size: 0.8125rem;
-  color: #c0c7cd;
-}
-
-.ar-list-chevron {
-  flex-shrink: 0;
-  color: #8b9298;
-}
-
-// Same floating button as the Leaves list.
-.ar-add-button {
+.leaves-add-button {
   position: fixed;
   bottom: calc(24px + env(safe-area-inset-bottom));
   right: 16px;
@@ -310,6 +353,16 @@ onIonViewWillEnter(fetchRequests);
 
   &-label {
     margin: 16px 0 16px 12px;
+  }
+}
+
+.leaves-content-wrapper {
+  p {
+    letter-spacing: 0.5px;
+  }
+
+  p:not(:first-child) {
+    margin-top: 4px;
   }
 }
 </style>
