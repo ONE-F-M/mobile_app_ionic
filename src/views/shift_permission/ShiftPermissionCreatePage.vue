@@ -36,7 +36,7 @@ const { showErrorToast, showSuccessToast } = useCustomToast();
 const isLoading = ref(false);
 const isSubmitting = ref(false);
 
-// AC-2: filled from the logged-in user's Employee and shown read-only.
+// AC-2: the desk's Employee and Employee Name, filled from the logged-in user and read-only.
 const employee = ref({});
 
 // AC-3: the shift for the picked date. Submit stays disabled until it loads.
@@ -45,7 +45,6 @@ const isShiftLoading = ref(false);
 const shiftError = ref("");
 
 const today = () => dayjs().startOf("day").toDate();
-const formattedCurrentDate = formatDate(new Date(), "DD MMM, YYYY");
 
 const form = reactive({
   date: today(),
@@ -56,7 +55,6 @@ const form = reactive({
 
 const errors = reactive({
   log_type: false,
-  time: false,
   reason: false,
 });
 
@@ -103,20 +101,13 @@ watch(
   () => fetchShift(),
 );
 
-// Changing the log type hides the other time field and clears its value.
+// Changing the log type shows only its own time, pre-filled with the current time like
+// the desk form's "Now" default. The time stays optional, as on the desk.
 watch(
   () => form.log_type,
-  () => {
-    form.time = "";
+  (logType) => {
+    form.time = logType ? dayjs().format("HH:mm") : "";
     errors.log_type = false;
-    errors.time = false;
-  },
-);
-
-watch(
-  () => form.time,
-  () => {
-    errors.time = false;
   },
 );
 
@@ -138,7 +129,6 @@ const resetForm = () => {
   form.time = "";
   form.reason = "";
   errors.log_type = false;
-  errors.time = false;
   errors.reason = false;
 };
 
@@ -156,9 +146,8 @@ const fetchDefaults = async () => {
 
 const validateForm = () => {
   errors.log_type = !form.log_type;
-  errors.time = !form.time;
   errors.reason = !(form.reason || "").trim();
-  return !errors.log_type && !errors.time && !errors.reason;
+  return !errors.log_type && !errors.reason;
 };
 
 const onSubmit = async () => {
@@ -166,7 +155,7 @@ const onSubmit = async () => {
 
   isSubmitting.value = true;
   try {
-    const time = `${form.time}:00`;
+    const time = form.time ? `${form.time}:00` : null;
     const { data } = await shiftPermission.createShiftPermission({
       date: toDateString(form.date),
       log_type: form.log_type,
@@ -206,7 +195,7 @@ onIonViewWillEnter(async () => {
         </ion-row>
 
         <template v-else>
-          <!-- AC-2: read-only employee details, in the Leave balance card style -->
+          <!-- AC-2: read-only Employee and Employee Name, in the Leave balance card style -->
           <p class="leaves-create-label">
             {{ $t("user.shift_permission.employee_details") }}
           </p>
@@ -222,13 +211,6 @@ onIonViewWillEnter(async () => {
             >
               <p>{{ $t("user.shift_permission.employee_id") }}</p>
               <span>{{ employee.employee_id }}</span>
-            </ion-row>
-            <ion-row
-              v-if="employee.department"
-              class="leaves-create-detail-card-stats ion-align-items-center ion-justify-content-between"
-            >
-              <p>{{ $t("user.shift_permission.department") }}</p>
-              <span class="leaves-create-detail-card-value">{{ employee.department }}</span>
             </ion-row>
           </div>
 
@@ -290,23 +272,16 @@ onIonViewWillEnter(async () => {
             @ok="isDatePickerOpen = false"
           />
 
-          <!-- AC-4: only the time that matches the log type -->
+          <!-- AC-4: only the time that matches the log type, optional as on the desk -->
           <div v-if="form.log_type" class="ion-margin-top">
-            <p class="leaves-create-label leaves-create-label__required">{{ timeLabel }}</p>
+            <p class="leaves-create-label">{{ timeLabel }}</p>
             <ion-input
               fill="outline"
               readonly
               :placeholder="$t('user.shift_permission.select_time')"
               :value="form.time"
-              :class="{ 'ion-touched ion-invalid': errors.time }"
               @ion-focus="isTimePickerOpen = true"
             />
-            <span
-              class="leaves-create-label-required leaves-create-label__required"
-              :class="{ 'text-danger leaves-create-label__required-danger': errors.time }"
-            >
-              {{ $t("utils.required") }}
-            </span>
             <ion-popover
               :is-open="isTimePickerOpen"
               :keep-contents-mounted="true"
@@ -375,24 +350,6 @@ onIonViewWillEnter(async () => {
             >
               {{ $t("utils.required") }}
             </span>
-          </div>
-
-          <div class="ion-margin-top leaves-create-summary-card">
-            <div>
-              <p class="leaves-create-summary-card-label">
-                {{ $t("user.shift_permission.posting_date") }}
-              </p>
-              <span class="leaves-create-summary-card-value">{{ formattedCurrentDate }}</span>
-            </div>
-
-            <div class="leaves-create-summary-card-value-wrapper">
-              <p class="leaves-create-summary-card-label">
-                {{ $t("user.shift_permission.approver") }}
-              </p>
-              <span class="leaves-create-summary-card-value">
-                {{ shift?.approver_name || $t("user.shift_permission.no_approver") }}
-              </span>
-            </div>
           </div>
 
           <ion-button

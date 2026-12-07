@@ -141,10 +141,6 @@ onIonViewWillEnter(fetchDetails);
             <p class="leaves-details-card-value">{{ details.reason }}</p>
           </div>
 
-          <div class="leaves-details-card-value-wrapper">
-            <p class="leaves-details-card-label">{{ $t("user.shift_permission.posting_date") }}</p>
-            <p class="leaves-details-card-value">{{ formatDateToDisplay(details.creation) }}</p>
-          </div>
 
           <div v-if="details.approver_name" class="leaves-details-card-value-wrapper">
             <p class="leaves-details-card-label">{{ $t("user.shift_permission.approver") }}</p>

@@ -157,12 +157,10 @@ onIonViewWillEnter(fetchRequests);
               <p class="leaves-label-white">
                 <span class="leaves-label">{{ $t("user.shift_permission.date") }}:</span>
                 {{ formatDateToDisplay(request.date) }}
-                <span class="leaves-label">{{ $t("user.shift_permission.time") }}:</span>
-                {{ toHourMinute(requestTime(request)) }}
-              </p>
-              <p class="leaves-label-white">
-                <span class="leaves-label">{{ $t("user.leaves.card.date_posted") }}:</span>
-                {{ formatDateToDisplay(request.creation, "DD MMM, YYYY") }}
+                <template v-if="requestTime(request)">
+                  <span class="leaves-label">{{ $t("user.shift_permission.time") }}:</span>
+                  {{ toHourMinute(requestTime(request)) }}
+                </template>
               </p>
               <p
                 v-if="request.approver_name && view === VIEW.MINE"
