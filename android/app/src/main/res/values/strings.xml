@@ -2,6 +2,7 @@
 <resources>
     <string name="app_name">ONE FM</string>
     <string name="title_activity_main">ONE FM</string>
+    <string name="app_short_name">ONE FM</string>
     <string name="package_name">com.onefacilitiesmanagement.android.app</string>
     <string name="custom_url_scheme">com.onefacilitiesmanagement.android.app</string>
 </resources>
