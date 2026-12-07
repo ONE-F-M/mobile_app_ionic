@@ -1,5 +1,5 @@
 /**
- * WI-005238 / HD Ticket 18863: the Digital Employee ID card under Profile.
+ * Tests for the Digital Employee ID card under Profile.
  *
  * The card's job is to show the employee their own identity, so what is worth
  * pinning down is the behaviour that would embarrass us if it regressed: a card

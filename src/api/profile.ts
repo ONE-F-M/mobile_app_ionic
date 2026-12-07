@@ -5,9 +5,8 @@ const getUserProfile = async (payload: { employee_id: string }) =>
     params: payload,
   });
 
-// WI-005238 / HD-18863: the Digital Employee ID card shown under Profile. The card,
-// QR code included, is built server side from the Employee ID record; the app only
-// renders what comes back.
+// The Digital Employee ID card shown under Profile. The card, QR code included, is
+// built server side from the Employee ID record; the app only renders what comes back.
 const getDigitalEmployeeId = async (payload: { employee_id: string }) =>
   await httpService.get(`v2.user.get_digital_employee_id`, {
     params: payload,

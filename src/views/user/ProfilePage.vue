@@ -273,8 +273,8 @@ onIonViewWillEnter(async () => {
                 </div>
               </ion-content>
             </ion-modal>
-            <!-- WI-005238: the Digital Employee ID QR, inline on the Profile
-                 screen. Name and employee id are already shown above it. -->
+            <!-- The Digital Employee ID QR. Name and employee id are already
+                 shown above it, so the card carries only the QR and its caption. -->
             <DigitalEmployeeIdCard />
 
             <div class="profile-stats body-medium">

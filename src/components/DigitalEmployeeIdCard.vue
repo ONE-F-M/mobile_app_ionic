@@ -1,7 +1,5 @@
 <script setup>
 /**
- * WI-005238 / HD Ticket 18863.
- *
  * The Digital Employee ID QR, shown inline on the Profile screen. Everything is
  * built server side from the employee's Employee ID record, QR image included, so
  * this component fetches and renders and derives no identity data of its own.
