@@ -1,13 +1,9 @@
 <script setup>
 import {
   IonButton,
-  IonCol,
   IonContent,
-  IonLabel,
   IonPage,
   IonRow,
-  IonSegment,
-  IonSegmentButton,
   IonSpinner,
   IonText,
   onIonViewWillEnter,
@@ -24,7 +20,12 @@ import IconBlock from "@/components/icon/Block.vue";
 import attendanceRequest from "@/api/attendance_request";
 import { useCustomToast } from "@/composable/toast.js";
 import useDateHelper from "@/composable/useDateHelper";
-import { ATTENDANCE_REQUEST_STATUS, reasonKey, statusClass } from "@/utils/attendanceRequest";
+import {
+  ATTENDANCE_REQUEST_STATUS,
+  badgeClass,
+  reasonKey,
+  statusClass,
+} from "@/utils/attendanceRequest";
 
 const router = useIonRouter();
 const { showErrorToast } = useCustomToast();
@@ -39,9 +40,18 @@ const view = ref(VIEW.MINE);
 const isLoading = ref(false);
 const requestsByView = ref({ [VIEW.MINE]: [], [VIEW.TO_APPROVE]: [] });
 const requests = computed(() => requestsByView.value[view.value] || []);
+const pendingCount = computed(() => requestsByView.value[VIEW.TO_APPROVE].length);
 
-const formatDateToDisplay = (date, format = "DD-MM-YYYY") =>
-  date ? dayjs(date, "YYYY-MM-DD").format(format) : "";
+// Same status icons as the Leave list: approved check, rejected cross,
+// cancelled block, and the person-with-clock for anything still waiting.
+const STATUS_ICON = {
+  [ATTENDANCE_REQUEST_STATUS.APPROVED]: IconCheck,
+  [ATTENDANCE_REQUEST_STATUS.REJECTED]: IconClose,
+  [ATTENDANCE_REQUEST_STATUS.CANCELLED]: IconBlock,
+};
+const statusIcon = (state) => STATUS_ICON[state] || IconAccountClock;
+
+const formatDateToDisplay = (date) => (date ? dayjs(date, "YYYY-MM-DD").format("DD MMM YYYY") : "");
 
 const triggerBack = () => {
   router.push("/home");
@@ -69,112 +79,92 @@ onIonViewWillEnter(fetchRequests);
 
 <template>
   <ion-page>
-    <ion-content class="ion-padding attendance-request-page">
+    <ion-content class="ion-padding ar-page ar-list-page">
       <PageHeader
-        class="attendance-request-page-header"
+        class="ar-page-header"
         :title="$t('user.attendance_request.title')"
         @click-back="triggerBack"
       />
 
-      <div class="attendance-request-page-switcher-wrapper">
-        <ion-segment
-          class="attendance-request-page-switcher"
-          :value="view"
-          @ionChange="view = $event.detail.value"
-        >
-          <ion-segment-button class="attendance-request-page-switcher-button" :value="VIEW.MINE">
-            <ion-label class="attendance-request-page-switcher-button-label">
-              {{ $t("user.attendance_request.my_requests") }}
-            </ion-label>
-          </ion-segment-button>
-          <ion-segment-button class="attendance-request-page-switcher-button" :value="VIEW.TO_APPROVE">
-            <ion-label class="attendance-request-page-switcher-button-label">
-              {{ $t("user.attendance_request.to_approve") }}
-              <span v-if="requestsByView[VIEW.TO_APPROVE].length">
-                ({{ requestsByView[VIEW.TO_APPROVE].length }})
-              </span>
-            </ion-label>
-          </ion-segment-button>
-        </ion-segment>
-      </div>
+      <div class="ar-body">
+        <div class="ar-choice ar-list-switcher" role="tablist">
+          <button
+            type="button"
+            role="tab"
+            class="ar-choice-btn"
+            :class="{ 'ar-choice-btn--active': view === VIEW.MINE }"
+            :aria-selected="view === VIEW.MINE"
+            @click="view = VIEW.MINE"
+          >
+            {{ $t("user.attendance_request.my_requests") }}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="ar-choice-btn"
+            :class="{ 'ar-choice-btn--active': view === VIEW.TO_APPROVE }"
+            :aria-selected="view === VIEW.TO_APPROVE"
+            @click="view = VIEW.TO_APPROVE"
+          >
+            {{ $t("user.attendance_request.to_approve") }}
+            <span v-if="pendingCount" class="ar-count">{{ pendingCount }}</span>
+          </button>
+        </div>
 
-      <ion-row v-if="isLoading" class="ion-justify-content-center ion-margin-top">
-        <ion-spinner name="crescent" />
-      </ion-row>
+        <ion-row v-if="isLoading" class="ion-justify-content-center ion-margin-top">
+          <ion-spinner name="crescent" />
+        </ion-row>
 
-      <p v-else-if="!requests.length" class="attendance-request-empty">
-        {{
-          view === VIEW.MINE
-            ? $t("user.attendance_request.no_requests")
-            : $t("user.attendance_request.no_pending")
-        }}
-      </p>
+        <p v-else-if="!requests.length" class="ar-empty">
+          {{
+            view === VIEW.MINE
+              ? $t("user.attendance_request.no_requests")
+              : $t("user.attendance_request.no_pending")
+          }}
+        </p>
 
-      <div v-else class="attendance-request-wrapper">
-        <ion-row
-          v-for="request in requests"
-          :key="request.name"
-          class="attendance-request ion-align-items-center ion-justify-content-between"
-          @click="router.push(`/attendance-request/${request.name}`)"
-        >
-          <ion-row class="attendance-request-content ion-align-items-center">
-            <ion-col size="3">
-              <div class="attendance-request-icon-wrapper">
-                <IconCheck
-                  v-if="request.workflow_state === ATTENDANCE_REQUEST_STATUS.APPROVED"
-                  class="attendance-request-icon"
-                  :class="statusClass(request.workflow_state)"
-                />
-                <IconClose
-                  v-else-if="request.workflow_state === ATTENDANCE_REQUEST_STATUS.REJECTED"
-                  class="attendance-request-icon"
-                  :class="statusClass(request.workflow_state)"
-                />
-                <IconBlock
-                  v-else-if="request.workflow_state === ATTENDANCE_REQUEST_STATUS.CANCELLED"
-                  class="attendance-request-icon"
-                  :class="statusClass(request.workflow_state)"
-                />
-                <IconAccountClock
-                  v-else
-                  class="attendance-request-icon"
-                  :class="statusClass(request.workflow_state)"
-                />
-                <p class="attendance-request-type">{{ $t(reasonKey(request.reason)) }}</p>
+        <div v-else class="ar-list">
+          <button
+            v-for="request in requests"
+            :key="request.name"
+            type="button"
+            class="ar-list-card"
+            @click="router.push(`/attendance-request/${request.name}`)"
+          >
+            <div class="ar-list-icon-wrapper">
+              <div class="ar-list-icon-circle" :class="statusClass(request.workflow_state)">
+                <component :is="statusIcon(request.workflow_state)" class="ar-list-icon" />
               </div>
-            </ion-col>
-            <div class="attendance-request-content-wrapper">
-              <p class="attendance-request-label-white">
-                <span :class="statusClass(request.workflow_state)">{{ request.workflow_state }}</span>
-                - {{ request.name }}
-              </p>
-              <p v-if="view === VIEW.TO_APPROVE" class="attendance-request-label-white">
+              <span class="ar-list-reason">{{ $t(reasonKey(request.reason)) }}</span>
+            </div>
+
+            <div class="ar-list-content">
+              <div class="ar-list-top">
+                <span class="ar-badge" :class="badgeClass(request.workflow_state)">
+                  {{ request.workflow_state }}
+                </span>
+                <span class="ar-list-name">{{ request.name }}</span>
+              </div>
+              <p v-if="view === VIEW.TO_APPROVE" class="ar-list-employee">
                 {{ request.employee_name }}
               </p>
-              <p class="attendance-request-label-white">
-                <span class="attendance-request-label">{{ $t("user.attendance_request.from_date") }}:</span>
+              <p class="ar-list-dates">
                 {{ formatDateToDisplay(request.from_date) }}
-                <span class="attendance-request-label">{{ $t("user.attendance_request.to_date") }}:</span>
-                {{ formatDateToDisplay(request.to_date) }}
-              </p>
-              <p v-if="request.half_day" class="attendance-request-label-white">
-                <span class="attendance-request-label">{{ $t("user.attendance_request.half_day") }}:</span>
-                {{ formatDateToDisplay(request.half_day_date) }}
+                <span v-if="request.to_date !== request.from_date">
+                  → {{ formatDateToDisplay(request.to_date) }}
+                </span>
               </p>
             </div>
-          </ion-row>
-          <ion-button fill="clear" class="attendance-request-redirect-button">
-            <ArrowRight />
-          </ion-button>
-        </ion-row>
+
+            <ArrowRight class="ar-list-chevron" />
+          </button>
+        </div>
       </div>
 
-      <ion-button class="attendance-request-add-button" @click="router.push('/attendance-request/add')">
+      <ion-button class="ar-add-button" @click="router.push('/attendance-request/add')">
         <IconPlus />
         <ion-text>
-          <p class="attendance-request-add-button-label">
-            {{ $t("user.attendance_request.new_request") }}
-          </p>
+          <p class="ar-add-button-label">{{ $t("user.attendance_request.new_request") }}</p>
         </ion-text>
       </ion-button>
     </ion-content>
@@ -182,132 +172,126 @@ onIonViewWillEnter(fetchRequests);
 </template>
 
 <style scoped lang="scss">
-// Colours follow the Leaves list.
-.attendance-request-page {
-  --padding-top: 0;
-  --padding-bottom: 96px;
-  --padding-start: 0;
-  --padding-end: 0;
+@use "./attendanceRequest.scss";
 
-  &-header {
-    position: sticky;
-    top: 0;
-    padding: 0 15px;
-    z-index: 1;
-    background: #191c1d;
-  }
-
-  &-switcher-wrapper {
-    padding: 0 15px;
-  }
-
-  &-switcher {
-    margin-top: 20px;
-    border: 2px solid #8b9298;
-    border-radius: 100px;
-
-    &-button {
-      --padding-top: 0;
-      --padding-bottom: 0;
-      --padding-start: 0;
-      --padding-end: 0;
-      --indicator-height: 0;
-      --color: #e0e3e3;
-
-      min-height: 40px;
-
-      &.segment-button-checked {
-        --color-checked: #d1e5f3;
-        background: #364955;
-      }
-
-      &:first-child {
-        border-right: 2px solid #8b9298;
-      }
-
-      &-label {
-        margin: 0;
-        font-size: 0.875rem;
-        line-height: 1.25rem;
-        font-weight: 500;
-        text-transform: none;
-      }
-    }
-  }
+.ar-list-page {
+  // Room for the floating New Request button.
+  --padding-bottom: 104px;
 }
 
-.attendance-request-empty {
-  margin: 40px 16px;
+.ar-list-switcher {
+  margin: 8px 0 16px;
+}
+
+.ar-count {
+  display: inline-block;
+  min-width: 20px;
+  margin-inline-start: 6px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #ffb68d;
+  color: #3a1a00;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.ar-empty {
+  margin: 48px 16px;
   text-align: center;
   font-size: 0.875rem;
   color: #8b9298;
 }
 
-.attendance-request-wrapper {
-  margin-top: 26px;
+.ar-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
-.attendance-request {
-  border-bottom: 1px solid var(--ion-color-medium-shade);
-  padding: 7px 8px 4px;
-  margin-bottom: 4px;
+.ar-list-card {
+  display: flex;
+  align-items: center;
   gap: 12px;
-  flex-wrap: nowrap;
-
-  &-icon-wrapper {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-  }
-
-  &-icon {
-    width: 42px;
-    height: 42px;
-  }
-
-  &-type {
-    margin: 8px 0 0;
-    font-size: 0.75rem;
-    line-height: 1rem;
-    color: #b5c9d7;
-    font-weight: 500;
-  }
-
-  .attendance-request-content {
-    flex-wrap: nowrap;
-    gap: 12px;
-    flex-grow: 1;
-  }
-
-  .attendance-request-label {
-    font-size: 0.75rem;
-    line-height: 1rem;
-    color: #8b9298;
-
-    &-white {
-      margin: 4px 0 0;
-      font-size: 0.75rem;
-      line-height: 1rem;
-      color: #e0e3e3;
-
-      &:first-child {
-        margin-top: 0;
-      }
-    }
-  }
-
-  &-redirect-button {
-    --padding-end: 10px;
-    --color: #d9d9d9;
-  }
+  width: 100%;
+  padding: 12px 10px 12px 12px;
+  border: 1px solid #364955;
+  border-radius: 14px;
+  background: #1e2529;
+  color: inherit;
+  font: inherit;
+  text-align: start;
 }
 
-.attendance-request-content-wrapper p {
-  letter-spacing: 0.5px;
+.ar-list-icon-wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 72px;
+  flex-shrink: 0;
 }
 
-.attendance-request-add-button {
+.ar-list-icon-circle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #233036;
+}
+
+.ar-list-icon {
+  width: 26px;
+  height: 26px;
+}
+
+.ar-list-reason {
+  font-size: 0.6875rem;
+  line-height: 0.875rem;
+  font-weight: 500;
+  text-align: center;
+  color: #b5c9d7;
+}
+
+.ar-list-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.ar-list-top {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ar-list-name {
+  font-size: 0.75rem;
+  color: #8b9298;
+}
+
+.ar-list-employee {
+  margin: 6px 0 0;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: #e0e3e3;
+}
+
+.ar-list-dates {
+  margin: 6px 0 0;
+  font-size: 0.8125rem;
+  color: #c0c7cd;
+}
+
+.ar-list-chevron {
+  flex-shrink: 0;
+  color: #8b9298;
+}
+
+// Same floating button as the Leaves list.
+.ar-add-button {
   position: fixed;
   bottom: calc(24px + env(safe-area-inset-bottom));
   right: 16px;
