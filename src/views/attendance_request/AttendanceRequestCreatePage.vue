@@ -48,8 +48,6 @@ const form = reactive({
   reason: "",
   from_date: today(),
   to_date: today(),
-  half_day: false,
-  half_day_date: null,
   include_holidays: false,
   shift: null,
   explanation: "",
@@ -57,23 +55,14 @@ const form = reactive({
 
 const errors = reactive({
   reason: false,
-  half_day_date: false,
+  explanation: false,
 });
 
 const isFromDatePickerOpen = shallowRef(false);
 const isToDatePickerOpen = shallowRef(false);
-const isHalfDayDatePickerOpen = shallowRef(false);
 
 const triggerBack = () => {
   router.push("/attendance-request");
-};
-
-const isWithinRange = (date) => {
-  const day = dayjs(date).startOf("day");
-  return (
-    !day.isBefore(dayjs(form.from_date).startOf("day")) &&
-    !day.isAfter(dayjs(form.to_date).startOf("day"))
-  );
 };
 
 watch(
@@ -93,31 +82,10 @@ watch(
   },
 );
 
-// AC-4: a half day date left outside the new range is cleared, not kept.
 watch(
-  () => [form.from_date, form.to_date],
+  () => form.explanation,
   () => {
-    if (form.half_day_date && !isWithinRange(form.half_day_date)) {
-      form.half_day_date = null;
-    }
-  },
-);
-
-// AC-4: switching Half Day off hides the date and clears its value.
-watch(
-  () => form.half_day,
-  (halfDay) => {
-    if (!halfDay) {
-      form.half_day_date = null;
-      errors.half_day_date = false;
-    }
-  },
-);
-
-watch(
-  () => form.half_day_date,
-  () => {
-    errors.half_day_date = false;
+    errors.explanation = false;
   },
 );
 
@@ -125,13 +93,11 @@ const resetForm = () => {
   form.reason = "";
   form.from_date = today();
   form.to_date = today();
-  form.half_day = false;
-  form.half_day_date = null;
   form.include_holidays = false;
   form.shift = null;
   form.explanation = "";
   errors.reason = false;
-  errors.half_day_date = false;
+  errors.explanation = false;
 };
 
 const fetchDefaults = async () => {
@@ -156,9 +122,9 @@ const fetchDefaults = async () => {
 
 const validateForm = () => {
   errors.reason = !form.reason;
-  errors.half_day_date =
-    form.half_day && (!form.half_day_date || !isWithinRange(form.half_day_date));
-  return !errors.reason && !errors.half_day_date;
+  // Explanation is mandatory on the desk form.
+  errors.explanation = !form.explanation.trim();
+  return !errors.reason && !errors.explanation;
 };
 
 const toDateString = (date) => (date ? dayjs(date).format("YYYY-MM-DD") : "");
@@ -172,11 +138,9 @@ const onSubmit = async () => {
       reason: form.reason,
       from_date: toDateString(form.from_date),
       to_date: toDateString(form.to_date),
-      half_day: form.half_day ? 1 : 0,
-      half_day_date: form.half_day ? toDateString(form.half_day_date) : "",
       include_holidays: form.include_holidays ? 1 : 0,
       shift: employee.value.shift_working && form.shift ? form.shift : "",
-      explanation: form.explanation || "",
+      explanation: form.explanation.trim(),
     });
 
     showSuccessToast(data?.data?.message || t("user.attendance_request.submitted"));
@@ -278,34 +242,8 @@ onIonViewWillEnter(async () => {
             </ion-col>
           </ion-row>
 
-          <!-- AC-4: Half Day reveals a date limited to the From to To range -->
+          <!-- Half Day is not offered: the desk hides it and approval marks whole days. -->
           <ion-item lines="none" class="attendance-request-create-toggle ion-margin-top">
-            <ion-toggle v-model="form.half_day">
-              {{ $t("user.attendance_request.half_day") }}
-            </ion-toggle>
-          </ion-item>
-
-          <div v-if="form.half_day">
-            <p class="attendance-request-create-label attendance-request-create-label__required">
-              {{ $t("user.attendance_request.half_day_date") }}
-            </p>
-            <ion-input
-              fill="outline"
-              readonly
-              :class="{ 'ion-touched ion-invalid': errors.half_day_date }"
-              :placeholder="$t('user.attendance_request.half_day_date')"
-              :value="form.half_day_date ? formatDate(form.half_day_date, 'DD-MM-YYYY') : ''"
-              @ion-focus="isHalfDayDatePickerOpen = true"
-            />
-            <span
-              class="attendance-request-create-label-required"
-              :class="{ 'text-danger': errors.half_day_date }"
-            >
-              {{ $t("user.attendance_request.half_day_range") }}
-            </span>
-          </div>
-
-          <ion-item lines="none" class="attendance-request-create-toggle">
             <ion-toggle v-model="form.include_holidays">
               {{ $t("user.attendance_request.include_holidays") }}
             </ion-toggle>
@@ -335,15 +273,22 @@ onIonViewWillEnter(async () => {
           </div>
 
           <div class="ion-margin-top">
-            <p class="attendance-request-create-label">
+            <p class="attendance-request-create-label attendance-request-create-label__required">
               {{ $t("user.attendance_request.explanation") }}
             </p>
             <ion-textarea
               v-model="form.explanation"
               fill="outline"
               rows="4"
+              :class="{ 'ion-touched ion-invalid': errors.explanation }"
               :placeholder="$t('user.attendance_request.explanation_placeholder')"
             />
+            <span
+              class="attendance-request-create-label-required attendance-request-create-label__required"
+              :class="{ 'text-danger attendance-request-create-label__required-danger': errors.explanation }"
+            >
+              {{ $t("utils.required") }}
+            </span>
           </div>
 
           <div class="ion-margin-top attendance-request-create-summary-card">
@@ -382,19 +327,6 @@ onIonViewWillEnter(async () => {
           v-model="form.to_date"
           @cancel="isToDatePickerOpen = false"
           @ok="isToDatePickerOpen = false"
-        />
-        <Datepicker
-          :lang="langStore.lang"
-          :is-open="isHalfDayDatePickerOpen"
-          :min-date="form.from_date"
-          :max-date="form.to_date"
-          :model-value="form.half_day_date || form.from_date"
-          @update:model-value="form.half_day_date = $event"
-          @cancel="isHalfDayDatePickerOpen = false"
-          @ok="
-            form.half_day_date = form.half_day_date || form.from_date;
-            isHalfDayDatePickerOpen = false;
-          "
         />
       </div>
     </ion-content>
