@@ -27,6 +27,10 @@ const props = defineProps({
     type: [Date, String],
     default: null,
   },
+  maxDate: {
+    type: [Date, String],
+    default: null,
+  },
 });
 const emit = defineEmits(["update:model-value", "cancel", "ok"]);
 
@@ -65,6 +69,7 @@ const selectedDate = computed({
           :locale="lang"
           mode="date"
           :min-date="minDate"
+          :max-date="maxDate"
           expanded
           title-position="left"
         />

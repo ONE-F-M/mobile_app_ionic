@@ -106,6 +106,25 @@ const routes = [
     meta: { requiresAuth: true },
   },
 
+  // Attendance Request Flow
+  {
+    name: "attendance-request-list",
+    path: "/attendance-request",
+    component: () => import("@/views/attendance_request/AttendanceRequestListPage.vue"),
+    meta: { requiresAuth: true },
+  },
+  {
+    path: "/attendance-request/add",
+    component: () => import("@/views/attendance_request/AttendanceRequestCreatePage.vue"),
+    meta: { requiresAuth: true },
+  },
+  {
+    // Push notifications open this route (data.url = /attendance-request/<name>).
+    path: "/attendance-request/:id",
+    component: () => import("@/views/attendance_request/AttendanceRequestDetailsPage.vue"),
+    meta: { requiresAuth: true },
+  },
+
   // Checkin Flow
   {
     path: "/checkin",
