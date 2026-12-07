@@ -59,11 +59,6 @@ const user = reactive({
   monthly_rank: 0,
 });
 
-// WI-005238: the Digital Employee ID is fetched when its sheet is opened rather than
-// with the rest of the profile, so an employee who never opens it costs nothing.
-const digitalIdCard = ref(null);
-const onDigitalIdWillPresent = () => digitalIdCard.value?.load();
-
 const selectedLanguage = ref(langStore.lang);
 const { unregister } = usePushRegistration();
 
@@ -302,10 +297,9 @@ onIonViewWillEnter(async () => {
               trigger="digital-id-trigger"
               :initial-breakpoint="0.75"
               :breakpoints="[0, 0.75, 1]"
-              @willPresent="onDigitalIdWillPresent"
             >
               <ion-content class="full-profile-content ion-padding">
-                <DigitalEmployeeIdCard ref="digitalIdCard" />
+                <DigitalEmployeeIdCard />
               </ion-content>
             </ion-modal>
 

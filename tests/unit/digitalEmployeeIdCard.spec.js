@@ -52,7 +52,6 @@ const mountCard = async (card) => {
   const wrapper = mount(DigitalEmployeeIdCard, {
     global: { mocks: { $t: (key) => key } },
   });
-  await wrapper.vm.load();
   await flushPromises();
 
   return wrapper;
@@ -66,21 +65,30 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 
-describe("the card is only fetched when it is opened", () => {
-  test("nothing is requested on mount", () => {
+describe("the card is fetched when the sheet opens", () => {
+  /** IonModal renders its children only once presented, so mounting is opening.
+   *  Guarding this: if the fetch ever moves back to the parent's @willPresent, the
+   *  template ref is null at that point and the sheet silently renders blank. */
+  test("mounting fetches, because Ionic mounts the sheet's children on present", async () => {
     profile.getDigitalEmployeeId.mockResolvedValue({ data: { data: CARD } });
 
     mount(DigitalEmployeeIdCard, { global: { mocks: { $t: (key) => key } } });
-
-    expect(profile.getDigitalEmployeeId).not.toHaveBeenCalled();
-  });
-
-  test("load asks for the signed-in employee's own card", async () => {
-    await mountCard(CARD);
+    await flushPromises();
 
     expect(profile.getDigitalEmployeeId).toHaveBeenCalledWith({
       employee_id: "2505001KW096",
     });
+  });
+
+  test("a mounted card renders without anyone calling load by hand", async () => {
+    profile.getDigitalEmployeeId.mockResolvedValue({ data: { data: CARD } });
+
+    const wrapper = mount(DigitalEmployeeIdCard, {
+      global: { mocks: { $t: (key) => key } },
+    });
+    await flushPromises();
+
+    expect(wrapper.find(".digital-id-qr img").exists()).toBe(true);
   });
 });
 

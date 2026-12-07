@@ -11,7 +11,7 @@
  * most employees have a record that is still in the request workflow, and hiding
  * those would leave them looking at a blank screen.
  */
-import { reactive, ref } from "vue";
+import { onMounted, reactive, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { IonSpinner } from "@ionic/vue";
 
@@ -64,6 +64,14 @@ const localisedDesignation = () =>
   card.value?.designation ||
   "";
 
+// IonModal does not render its children until it is presented (@ionic/vue renders
+// the slot only once isOpen is true), so mounting IS opening: this fetches when the
+// sheet opens and refetches on each reopen, and costs nothing for an employee who
+// never opens it. Do not move this to the parent's @willPresent: at that point Vue
+// has not re-rendered yet, so a template ref to this component is still null.
+onMounted(load);
+
+// Exposed so the sheet can be refreshed without being reopened.
 defineExpose({ load });
 </script>
 
