@@ -19,6 +19,13 @@ export default {
   logout: "Logout",
   image_updated: "Profile image updated successfully",
   set_profile_image: "Set Profile Image",
+  digital_id: {
+    title: "Digital Employee ID",
+    scan_hint: "Show this QR code to be identified.",
+    not_issued: "Not yet issued. This card is still being processed and cannot be used as proof of identity.",
+    none: "You do not have a Digital Employee ID yet. Please contact HR.",
+    error: "The Digital Employee ID could not be loaded. Please try again.",
+  },
   version: "Version",
   debug_menu: {
     title: "Crash reporting checks",
