@@ -18,15 +18,13 @@ import { consumePendingNotificationUrl, usePushRegistration } from "@/composable
 import { useAppVersion } from "@/composable/useAppVersion.js";
 import { useNetworkStatus } from "@/composable/useNetworkStatus.js";
 import AppUpdateGate from "@/components/AppUpdateGate.vue";
-import { useUserStore } from "@/store/user";
 
 const langStore = useLangStore();
 const { rtl } = storeToRefs(langStore);
 
 const { checkForUpdates } = useResignationNotifier();
 useExitOnBack();
-const { addListeners, register } = usePushRegistration();
-const userStore = useUserStore();
+const { addListeners } = usePushRegistration();
 const { checkAppVersion } = useAppVersion();
 const { start: startNetworkStatus } = useNetworkStatus();
 let appStateListener;
@@ -39,15 +37,6 @@ onMounted(async () => {
   addListeners()
     .then(consumePendingNotificationUrl)
     .catch((err) => console.error("Failed to open the tapped notification: ", err));
-  // Already signed in and already allowed: refresh the web push token once per app start.
-  if (
-    !Capacitor.isNativePlatform() &&
-    typeof Notification !== "undefined" &&
-    Notification.permission === "granted" &&
-    userStore.token
-  ) {
-    register().catch((err) => console.warn("Web push token refresh failed: ", err));
-  }
   appStateListener = await CapacitorApp.addListener('appStateChange', ({ isActive }) => {
     if (isActive) {
       checkAppVersion();

@@ -6,7 +6,7 @@ import { toRouterPath } from "@/utils/notificationUrl";
 import profile from "@/api/profile";
 import { useConfirmAlert } from "@/composable/useConfirmAlert.ts";
 import { playNotificationSound } from "@/utils/notificationSound";
-import { getFirebaseMessaging } from "@/services/firebase";
+import { initializeFirebase, getFirebaseMessaging } from "@/services/firebase";
 
 // Attached once per session; a second login would otherwise double every alert.
 let nativeListenersAdded = false;
@@ -137,11 +137,6 @@ export function usePushRegistration() {
     const employeeId = user?.name || authStore.employeeIdentificator;
     if (!employeeId) return;
 
-    // Never prompt on browsers without web push, such as iPhone Safari when not installed.
-    if (!("Notification" in globalThis)) return;
-    const messaging = await getFirebaseMessaging();
-    if (!messaging) return;
-
     const permission = await Notification.requestPermission();
     if (permission !== "granted") {
       console.warn("Unable to get permission to notify.");
@@ -149,6 +144,7 @@ export function usePushRegistration() {
     }
 
     const { getToken } = await import("firebase/messaging");
+    const messaging = await getFirebaseMessaging();
     const token = await getToken(messaging, {
       vapidKey: import.meta.env.VITE_FIREBASE_VAPID_KEY,
     });
@@ -181,11 +177,9 @@ export function usePushRegistration() {
       if (isNative()) {
         await PushNotifications.unregister();
       } else {
-        const messaging = await getFirebaseMessaging();
-        if (messaging) {
-          const { deleteToken } = await import("firebase/messaging");
-          await deleteToken(messaging);
-        }
+        const { getMessaging, deleteToken } = await import("firebase/messaging");
+        const app = await initializeFirebase();
+        await deleteToken(getMessaging(app));
       }
     } catch (err) {
       deviceError = err;

@@ -91,20 +91,37 @@ app.use(i18n);
 
 const isWeb = Capacitor.getPlatform() === "web";
 
-router.isReady().then(() => {
-  // Mount first: the first screen never waits for Firebase.
-  app.mount("#app");
-  SplashScreen.hide().catch((err) => console.warn("Could not hide the splash screen:", err));
-  if (webViewTooOld) {
-    captureMessage("webview_too_old", { level: "warning", tags: { webview_major: String(webViewMajor(navigator.userAgent)) } });
-    showWebViewGate(i18n.global.t, navigator.userAgent);
-  }
-
-  // Background web push setup; resolves to null on browsers without web push support.
-  if (isWeb) {
-    import("@/services/firebase")
-      .then(({ getFirebaseMessaging }) => getFirebaseMessaging())
-      .catch((err) => console.warn("Firebase messaging setup failed:", err));
+router.isReady().then(async () => {
+  try {
+    if (isWeb) {
+      const { registerServiceWorker } = await import("@/services/serviceWorker");
+      const { getFirebaseMessaging } = await import("@/services/firebase");
+      await registerServiceWorker();
+      await getFirebaseMessaging();
+    }
+  } catch (e) {
+    if (e?.message?.includes?.('apiKey')) {
+      console.warn("Dev mode: Skipping Firebase/SW initialization due to missing environment keys.");
+    } else {
+      console.warn("Firebase/SW initialization failed:", e);
+      window.__PUSH_NOTIFICATIONS_DISABLED__ = true;
+    }
+  } finally {
+    // ALWAYS mount the app, even if Firebase fails
+    app.mount("#app");
+    SplashScreen.hide().catch((err) => console.warn("Could not hide the splash screen:", err));
+    if (webViewTooOld) {
+      captureMessage("webview_too_old", { level: "warning", tags: { webview_major: String(webViewMajor(navigator.userAgent)) } });
+      showWebViewGate(i18n.global.t, navigator.userAgent);
+    }
   }
 });
+
+if (isWeb) {
+  Promise.all([import("@/services/serviceWorker"), import("@/services/firebase")])
+    .then(([{ registerServiceWorker }, { getFirebaseMessaging }]) =>
+      registerServiceWorker().then(() => getFirebaseMessaging())
+    )
+    .catch((err) => console.warn('Background init failed:', err));
+}
 

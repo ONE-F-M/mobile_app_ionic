@@ -1,6 +1,5 @@
 let firebaseApp = null;
-let messagingPromise = null;
-let onMessageAttached = false;
+let messaging = null;
 
 
 export async function initializeFirebase() {
@@ -20,29 +19,15 @@ export async function initializeFirebase() {
     }
     return firebaseApp;
   }
-
-  // Resolves to null on browsers without web push, such as iPhone Safari, Huawei and MIUI.
-  export function getFirebaseMessaging() {
-    if (!messagingPromise) {
-      messagingPromise = setUpMessaging().catch((error) => {
-        // Allow a later call to try again.
-        messagingPromise = null;
-        throw error;
-      });
+  
+  export async function getFirebaseMessaging() {
+    if (!messaging) {
+      const { getMessaging } = await import("firebase/messaging");
+      const app = await initializeFirebase();
+      messaging = getMessaging(app);
     }
-    return messagingPromise;
-  }
-
-  async function setUpMessaging() {
-    const { isSupported, getMessaging, onMessage } = await import("firebase/messaging");
-    if (!(await isSupported())) return null;
-
-    const app = await initializeFirebase();
-    const messaging = getMessaging(app);
-
-    if (!onMessageAttached) {
-      onMessageAttached = true;
-      try {
+    try {      
+        import("firebase/messaging").then(({ onMessage }) => {
           onMessage(messaging, (payload) => {
             
             const notificationTitle = payload?.notification?.title || "Notification";
@@ -67,9 +52,13 @@ export async function initializeFirebase() {
               };
             }
           });
+        });
+
+        
+        
       } catch (error) {
         console.error("Error initializing Firebase:", error);
       }
-    }
     return messaging;
+
   }
