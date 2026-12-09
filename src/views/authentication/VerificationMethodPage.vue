@@ -34,8 +34,14 @@ const prevStep = () => {
   router.back();
 };
 
+const isRequesting = ref(false);
+
 const requestCode = async () => {
+  if (isRequesting.value) return;
+
   try {
+    isRequesting.value = true;
+
     const { data } = await auth.forgotPassword({
       employee_id: employeeId.value,
       otp_source: otpMethod.value,
@@ -53,6 +59,8 @@ const requestCode = async () => {
     router.push("/register/verify-code");
   } catch (error) {
     showErrorToast(error?.data?.message, error?.data?.error, error?.data?.status_code);
+  } finally {
+    isRequesting.value = false;
   }
 };
 
@@ -97,7 +105,7 @@ onIonViewDidLeave(() => {
 
         <StepIndicator :step="1" />
 
-        <ActionButton @click="requestCode">
+        <ActionButton :disabled="isRequesting" @click="requestCode">
           {{ $t("auth.action.next") }}
         </ActionButton>
       </div>
