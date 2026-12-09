@@ -5,6 +5,13 @@ const getUserProfile = async (payload: { employee_id: string }) =>
     params: payload,
   });
 
+// The Digital Employee ID card shown under Profile. The card, QR code included, is
+// built server side from the Employee ID record; the app only renders what comes back.
+const getDigitalEmployeeId = async (payload: { employee_id: string }) =>
+  await httpService.get(`v2.user.get_digital_employee_id`, {
+    params: payload,
+  });
+
 const getNotifications = async (payload: { employee_id: string }) =>
   await httpService.get(`v1.notification.get_notification_list`, {
     params: payload,
@@ -53,6 +60,7 @@ const updateProfileImage = async (payload: {
 
 export default {
   getUserProfile,
+  getDigitalEmployeeId,
   getNotifications,
   updateProfileImage,
   setDeviceIdNotifications,
