@@ -55,7 +55,10 @@ const OLD_PATHS = [
   "/login",
 ];
 
-const collectPaths = (list) => list.flatMap((route) => [route.path, ...collectPaths(route.children || [])]);
+const collectPaths = (list) =>
+  list
+    .filter((route) => route.name !== "not-found")
+    .flatMap((route) => [route.path, ...collectPaths(route.children || [])]);
 
 describe("app routes", () => {
   it("registers only / and addresses that start with /app", () => {
@@ -88,9 +91,28 @@ describe("app routes", () => {
     expect(memoryRouter.hasRoute("resignation_extension")).toBe(true);
   });
 
-  it("no longer registers the old addresses", () => {
+  it("no longer registers the old addresses; they fall to the not-found route", () => {
     for (const path of OLD_PATHS) {
-      expect(memoryRouter.resolve(path).matched, path).toHaveLength(0);
+      const matched = memoryRouter.resolve(path).matched;
+      expect(matched.map((record) => record.name), path).toEqual(["not-found"]);
+    }
+  });
+
+  it("sends an unregistered address to /app through the last catch-all route", () => {
+    const last = routes[routes.length - 1];
+    expect(last.path).toBe("/:pathMatch(.*)*");
+    expect(last.name).toBe("not-found");
+    expect(last.redirect).toBe("/app");
+    for (const path of ["/leaves/HR-LAP-2026-02034", "/checkin", "/app/does-not-exist"]) {
+      const matched = memoryRouter.resolve(path).matched;
+      expect(matched[matched.length - 1].name, path).toBe("not-found");
+    }
+  });
+
+  it("still resolves registered addresses to their own page, not the catch-all", () => {
+    for (const [path] of DOCTYPE_ROWS) {
+      const matched = memoryRouter.resolve(path).matched;
+      expect(matched.some((record) => record.name === "not-found"), path).toBe(false);
     }
   });
 
