@@ -31,6 +31,8 @@ export default {
     next: "Next",
     verify: "Verify",
     continue: "Continue",
+    show_password: "Show password",
+    hide_password: "Hide password",
   },
   otp_method: {
     email: "Email",

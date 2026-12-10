@@ -31,6 +31,8 @@ export default {
     next: "التالي",
     verify: "تحقق من",
     continue: "يكمل",
+    show_password: "إظهار كلمة المرور",
+    hide_password: "إخفاء كلمة المرور",
   },
   otp_method: {
     email: "بريد الالكتروني",

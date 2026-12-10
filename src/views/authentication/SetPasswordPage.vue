@@ -15,6 +15,7 @@ import Header from "@/components/Header.vue";
 import InputBox from "@/components/InputBox.vue";
 import StepIndicator from "@/components/auth/StepIndicator.vue";
 import HelloName from "@/components/auth/HelloName.vue";
+import Visibility from "@/components/icon/Visibility.vue";
 import { useCustomToast } from "@/composable/toast.js";
 import { useAuthStore } from "@/store/auth.js";
 import { storeToRefs } from "pinia";
@@ -32,6 +33,8 @@ const step = ref("password");
 const password = ref("");
 const isIncorrectPassword = ref(false);
 const confirm_password = ref("");
+const showPassword = ref(false);
+const showConfirmPassword = ref(false);
 const confirmInput = ref(null);
 const authStore = useAuthStore();
 const { employeeId, userName, passwordToken, isRegistered } =
@@ -124,6 +127,8 @@ onIonViewDidLeave(() => {
   step.value = "password";
   confirm_password.value = "";
   password.value = "";
+  showPassword.value = false;
+  showConfirmPassword.value = false;
   isIncorrectPassword.value = false;
 });
 
@@ -165,14 +170,29 @@ watch(
               :title="$t('auth.field.password')"
             >
               <ion-input
-                type="password"
+                :type="showPassword ? 'text' : 'password'"
                 fill="outline"
                 :label="$t('auth.placeholder.password')"
                 label-placement="floating"
                 enterkeyhint="next"
                 @keyup.enter="nextStep"
                 v-model="password"
-              />
+              >
+                <ion-button
+                  slot="end"
+                  fill="clear"
+                  type="button"
+                  class="password-toggle"
+                  :aria-label="
+                    showPassword
+                      ? $t('auth.action.hide_password')
+                      : $t('auth.action.show_password')
+                  "
+                  @click="showPassword = !showPassword"
+                >
+                  <Visibility aria-hidden="true" />
+                </ion-button>
+              </ion-input>
             </InputBox>
           </template>
 
@@ -183,7 +203,7 @@ watch(
             >
               <ion-input
                 ref="confirmInput"
-                type="password"
+                :type="showConfirmPassword ? 'text' : 'password'"
                 fill="outline"
                 :label="$t('auth.placeholder.password')"
                 label-placement="floating"
@@ -194,7 +214,22 @@ watch(
                 }"
                 :error-text="$t('auth.invalid.password_mismatch')"
                 v-model="confirm_password"
-              />
+              >
+                <ion-button
+                  slot="end"
+                  fill="clear"
+                  type="button"
+                  class="password-toggle"
+                  :aria-label="
+                    showConfirmPassword
+                      ? $t('auth.action.hide_password')
+                      : $t('auth.action.show_password')
+                  "
+                  @click="showConfirmPassword = !showConfirmPassword"
+                >
+                  <Visibility aria-hidden="true" />
+                </ion-button>
+              </ion-input>
             </InputBox>
           </template>
 
@@ -230,6 +265,15 @@ watch(
 <style scoped>
 .continue-button {
   margin-top: 24px;
+}
+.password-toggle {
+  margin: 0;
+  --padding-start: 8px;
+  --padding-end: 8px;
+}
+.password-toggle svg {
+  width: 24px;
+  height: auto;
 }
 .step-indicator {
   margin-bottom: 40px;
