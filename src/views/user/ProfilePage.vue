@@ -19,6 +19,7 @@ import { chevronForwardOutline } from "ionicons/icons";
 import Header from "@/components/Header.vue";
 
 import PenIcon from "@/components/icon/PenIcon.vue";
+import DigitalEmployeeIdCard from "@/components/DigitalEmployeeIdCard.vue";
 
 import { useUserStore } from "@/store/user";
 import { computed, reactive, ref } from "vue";
@@ -272,6 +273,10 @@ onIonViewWillEnter(async () => {
                 </div>
               </ion-content>
             </ion-modal>
+            <!-- The Digital Employee ID QR. Name and employee id are already
+                 shown above it, so the card carries only the QR and its caption. -->
+            <DigitalEmployeeIdCard />
+
             <div class="profile-stats body-medium">
               <div class="profile-stats-block">
                 <span class="profile-stats-title">
