@@ -1,5 +1,5 @@
 // Where a notification tap goes when its url is missing, foreign or unknown.
-export const NOTIFICATION_FALLBACK_PATH = "/notification";
+export const NOTIFICATION_FALLBACK_PATH = "/app/notification";
 
 // Same-origin paths the router resolves pass through; anything else opens /notification.
 export function toRouterPath(router, rawUrl) {

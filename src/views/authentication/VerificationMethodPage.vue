@@ -56,7 +56,7 @@ const requestCode = async () => {
     authStore.setVerificationMethod(otpMethod.value);
     showSuccessToast("Verification code sent successfully");
 
-    router.push("/register/verify-code");
+    router.push("/app/register/verify-code");
   } catch (error) {
     showErrorToast(error?.data?.message, error?.data?.error, error?.data?.status_code);
   } finally {

@@ -99,9 +99,9 @@ const updatePassword = async () => {
     }
 
     if (data.data.enrolled) {
-      router.push("/home/");
+      router.push("/app");
     } else {
-      router.push("/enrollment");
+      router.push("/app/enrollment");
     }
 
     showSuccessToast("Password update successfully");

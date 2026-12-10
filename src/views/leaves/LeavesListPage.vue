@@ -112,7 +112,7 @@ const formatDateToDisplay = (date, format = "DD-MM-YYYY") => {
 };
 
 const triggerBack = () => {
-  router.push("/home");
+  router.push("/app");
 };
 
 const changeType = (e) => {
@@ -272,7 +272,7 @@ onIonViewWillEnter(async () => {
         <ion-row
           v-for="leave in leaves"
           :key="leave.name"
-          @click="router.push(`/leaves/${leave.name}`)"
+          @click="router.push(`/app/leave-application/${leave.name}`)"
           class="leaves ion-align-items-center ion-justify-content-between"
         >
           <ion-row class="leaves-content ion-align-items-center">
@@ -361,7 +361,7 @@ onIonViewWillEnter(async () => {
         </ion-row>
       </div>
 
-      <ion-button class="leaves-add-button" @click="router.push('/leaves/add')">
+      <ion-button class="leaves-add-button" @click="router.push('/app/leave-application/new')">
         <IconPlus />
         <ion-text>
           <p class="leaves-add-button-label">

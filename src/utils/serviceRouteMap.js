@@ -1,36 +1,36 @@
 export const serviceRouteMap = {
-  "Checkin Checkout": "/checkin",
-  "Leaves": "/leaves",
-  "New Leave Application": "/leaves/add",
+  "Checkin Checkout": "/app/employee-checkin",
+  "Leaves": "/app/leave-application",
+  "New Leave Application": "/app/leave-application/new",
   "Pay Slips": "/payslip",
-  "Employee Resignation": "/resignation",
-  "Resignation Withdrawal": "/resignation/withdraw",
-  "Resignation Extension": "/resignation/extend",
+  "Employee Resignation": "/app/employee-resignation",
+  "Resignation Withdrawal": "/app/employee-resignation-withdrawal/new",
+  "Resignation Extension": "/app/employee-resignation-date-adjustment/new",
   "Advances": "/advance",
   "Letters": "/letter",
   // WI-002301: keyed on the App Service name the backend creates - rename either and
   // the tile silently falls back to /service.
-  "Uniform Request": "/uniform-request",
+  "Uniform Request": "/app/request-for-material/new",
   // Keyed on the App Service name the backend creates.
-  "Penalty Issuance": "/penalty-issuance",
+  "Penalty Issuance": "/app/penalty-issuance/new",
   // Keyed on the App Service name the backend creates.
-  "Attendance Request": "/attendance-request",
+  "Attendance Request": "/app/attendance-request",
   // Keyed on the App Service name the backend creates; shown to shift-working employees only.
-  "Shift Permission": "/shift-permission",
+  "Shift Permission": "/app/shift-permission",
 };
 
 // Paths registered in src/router/index.js; most routes are unnamed, so router.hasRoute cannot be used.
 export const REGISTERED_SERVICE_ROUTES = [
-  "/checkin",
-  "/leaves",
-  "/leaves/add",
-  "/resignation",
-  "/resignation/withdraw",
-  "/resignation/extend",
-  "/uniform-request",
-  "/penalty-issuance",
-  "/attendance-request",
-  "/shift-permission",
+  "/app/employee-checkin",
+  "/app/leave-application",
+  "/app/leave-application/new",
+  "/app/employee-resignation",
+  "/app/employee-resignation-withdrawal/new",
+  "/app/employee-resignation-date-adjustment/new",
+  "/app/request-for-material/new",
+  "/app/penalty-issuance/new",
+  "/app/attendance-request",
+  "/app/shift-permission",
 ];
 
 export const getServiceRoute = (service) => {

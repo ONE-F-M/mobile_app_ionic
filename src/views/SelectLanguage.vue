@@ -30,7 +30,7 @@ const content = ref();
 let gesture;
 
 if (userStore.user && langStore.lang) {
-  userStore.user.enrolled ? router.push("/home/") : router.push("/enrollment");
+  userStore.user.enrolled ? router.push("/app") : router.push("/app/enrollment");
 }
 
 const arabicAnimation = (baseEl, opts) => {
@@ -72,13 +72,13 @@ const selectArabic = () => {
   langStore.setLang("ar");
 
   i18n.locale.value = "ar";
-  router.push("/employee-id", arabicAnimation);
+  router.push("/app/employee-id", arabicAnimation);
 };
 
 const selectEnglish = () => {
   langStore.setLang("en");
   i18n.locale.value = "en";
-  router.push("/employee-id", englishAnimation);
+  router.push("/app/employee-id", englishAnimation);
 };
 
 function checkDirection() {

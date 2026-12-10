@@ -134,7 +134,7 @@ const refreshLocationAndShifts = async () => {
   if (isDeterminingLocation.value) return;
   // The location prompt must not appear before the worker has seen the data-use notice.
   if (!(await hasDataUseConsent())) {
-    router.replace({ path: "/data-use", query: { next: "/checkin" } });
+    router.replace({ path: "/app/data-use", query: { next: "/app/employee-checkin" } });
     return;
   }
   isDeterminingLocation.value = true;
@@ -310,7 +310,7 @@ const openDatePicker = () => {
             v-for="(shift, index) in availableShifts"
             :key="index"
             class="checkin-add-button"
-            @click="router.push({ path: '/checkin/geolocation', query: { shift: shift.name, log_type: shift.log_type } })"
+            @click="router.push({ path: '/app/employee-checkin/new', query: { shift: shift.name, log_type: shift.log_type } })"
           >
             <IconPlus />
             <ion-text>

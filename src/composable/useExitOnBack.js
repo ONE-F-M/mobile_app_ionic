@@ -4,8 +4,8 @@ import { useRouter } from "vue-router";
 import { useI18n } from "vue-i18n";
 import { useCustomToast } from "@/composable/toast.js";
 
-// /enrollment is the first screen after login for new users; popping it would land on the guest login page.
-export const EXIT_ROUTES = ["/", "/employee-id", "/login", "/dashboard", "/enrollment"];
+// /app/enrollment is the first screen after login for new users; popping it would land on the guest login page.
+export const EXIT_ROUTES = ["/app/select-language", "/app/employee-id", "/app/login", "/app/dashboard", "/app/enrollment"];
 export const EXIT_WINDOW_MS = 2000;
 
 // Asks for a second back press within 2 s before leaving the app from an entry screen.

@@ -28,7 +28,7 @@ const inProgress = ref(false);
 // Send the worker to the data-use notice; true when they were sent away.
 const redirectToDataUse = async () => {
   if (await hasDataUseConsent()) return false;
-  router.replace({ path: "/data-use", query: { next: route.fullPath } });
+  router.replace({ path: "/app/data-use", query: { next: route.fullPath } });
   return true;
 };
 
@@ -58,10 +58,10 @@ const handleVideo = async (video, videoMime) => {
     }
     
     await enroll(payload);
-    router.push("/enroll-success");
+    router.push("/app/enroll-success");
   } catch (error) {
     router.push({
-      path: "/enroll-failure",
+      path: "/app/enroll-failure",
       query: {
         error: error?.data?.error,
       },

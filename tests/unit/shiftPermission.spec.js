@@ -34,6 +34,6 @@ describe("shift permission helpers", () => {
   });
 
   it("opens the Shift Permission tile, keyed on the backend App Service name", () => {
-    expect(getServiceRoute("Shift Permission")).toBe("/shift-permission");
+    expect(getServiceRoute("Shift Permission")).toBe("/app/shift-permission");
   });
 });

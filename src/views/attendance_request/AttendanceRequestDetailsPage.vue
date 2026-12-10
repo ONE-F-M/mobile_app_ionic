@@ -43,7 +43,7 @@ const totalDays = computed(() => {
 });
 
 const triggerBack = () => {
-  router.push("/attendance-request");
+  router.push("/app/attendance-request");
 };
 
 const fetchDetails = async () => {

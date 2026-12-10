@@ -91,6 +91,6 @@ describe("httpService timeouts and session expiry", () => {
     });
 
     expect(mocks.logout).toHaveBeenCalled();
-    expect(router.replace).toHaveBeenCalledWith("/employee-id");
+    expect(router.replace).toHaveBeenCalledWith("/app/employee-id");
   });
 });

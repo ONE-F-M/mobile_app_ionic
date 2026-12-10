@@ -154,7 +154,7 @@ const logout = async () => {
 
   userStore.logout();
 
-  router.navigate("/", "root");
+  router.navigate("/app/select-language", "root");
 };
 
 const getUserDetails = async () => {

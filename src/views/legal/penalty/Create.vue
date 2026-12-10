@@ -69,7 +69,7 @@ const isSubmitting = ref(false);
 const clearError = (field) => delete errors[field];
 
 const triggerBack = () => {
-  router.canGoBack() ? router.back() : router.push("/dashboard");
+  router.canGoBack() ? router.back() : router.push("/app/dashboard");
 };
 
 /** Server errors come back as { data: { message, error } }; a dropped request has no status. */

@@ -74,9 +74,9 @@ const login = async () => {
     // 3. Navigation (Immediate)
     // We determine where to go and leave immediately.
     if (data.data.enrolled) {
-      router.push("/home/");
+      router.push("/app");
     } else {
-      router.push("/enrollment");
+      router.push("/app/enrollment");
     }
 
     // 4. Background Tasks (Non-blocking)
@@ -140,7 +140,7 @@ onIonViewDidEnter(() => {
 
 const forgotPassword = () => {
   authStore.setRegistered(true);
-  router.push("/register/method");
+  router.push("/app/register/method");
 };
 
 watch(

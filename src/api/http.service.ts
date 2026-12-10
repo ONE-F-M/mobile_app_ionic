@@ -203,7 +203,7 @@ export const httpService = {
       userStore.logout();
 
       // Redirect to login page through the in-app router (no full WebView reload)
-      appRouter.replace('/employee-id');
+      appRouter.replace('/app/employee-id');
 
       // Attach a user-friendly message before throwing
       if (!response.data) response.data = {};

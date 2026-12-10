@@ -89,7 +89,7 @@ const selectShift = (shift) => {
 };
 
 const triggerBack = () => {
-  router.push("/attendance-request");
+  router.push("/app/attendance-request");
 };
 
 watch(

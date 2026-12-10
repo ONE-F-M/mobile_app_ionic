@@ -46,7 +46,7 @@ const { formatDate, dayjs } = useDateHelper();
 const isLoading = ref(false);
 
 const triggerBack = () => {
-  router.push("/leaves");
+  router.push("/app/leave-application");
 };
 
 const selectedLeaveType = ref("");
