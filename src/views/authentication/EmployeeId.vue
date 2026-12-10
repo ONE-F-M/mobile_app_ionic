@@ -88,6 +88,8 @@ onIonViewDidLeave(() => {
         >
           <ion-input
             v-model="employeeId"
+            name="username"
+            autocomplete="username"
             fill="outline"
             :label="$t('auth.placeholder.id')"
             label-placement="floating"

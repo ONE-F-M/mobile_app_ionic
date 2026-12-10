@@ -1,0 +1,13 @@
+[
+  {
+    "relation": ["delegate_permission/common.get_login_creds"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.onefacilitiesmanagement.android.app",
+      "sha256_cert_fingerprints": [
+        "PLAY_APP_SIGNING_KEY_SHA256",
+        "UPLOAD_KEY_SHA256"
+      ]
+    }
+  }
+]
