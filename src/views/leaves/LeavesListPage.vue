@@ -29,6 +29,7 @@ import leave from "@/api/leave";
 import { useUserStore } from "@/store/user.js";
 import { useCustomToast } from "@/composable/toast.js";
 import { LEAVE_STATUS } from "@/types/enums";
+import { LEAVE_ICON, getLeaveStatusInfo, leaveStatusClass } from "@/utils/leaveStatus";
 import { useI18n } from "vue-i18n";
 import Datepicker from "@/components/base/Datepicker.vue";
 import { useLangStore } from "@/store/lang.js";
@@ -109,6 +110,27 @@ const leaves = computed(() => {
 });
 const formatDateToDisplay = (date, format = "DD-MM-YYYY") => {
   return dayjs(date, "YYYY-MM-DD").format(format);
+};
+
+const LEAVE_ICON_COMPONENTS = {
+  [LEAVE_ICON.OPEN]: IconAccountClock,
+  [LEAVE_ICON.PENDING]: IconVisibility,
+  [LEAVE_ICON.APPROVED]: IconCheck,
+  [LEAVE_ICON.REJECTED]: IconClose,
+  [LEAVE_ICON.CANCELLED]: IconBlock,
+};
+
+const getStatusIcon = (state) => LEAVE_ICON_COMPONENTS[getLeaveStatusInfo(state).icon] || null;
+
+// Translated label for a workflow state; falls back to the stored state text.
+const getStatusLabel = (state) => {
+  const { labelKey } = getLeaveStatusInfo(state);
+  return labelKey ? t(`user.leaves.state.${labelKey}`) : state;
+};
+
+const getRespondLabel = (state) => {
+  const { respondKey } = getLeaveStatusInfo(state);
+  return respondKey ? t(`user.leaves.state.${respondKey}`) : "";
 };
 
 const triggerBack = () => {
@@ -278,30 +300,11 @@ onIonViewWillEnter(async () => {
           <ion-row class="leaves-content ion-align-items-center">
             <ion-col size="3">
               <div v-if="leave.workflow_state" class="leaves-icon-wrapper">
-                <IconAccountClock
-                  v-if="leave.workflow_state === LEAVE_STATUS.OPEN"
+                <component
+                  :is="getStatusIcon(leave.workflow_state)"
+                  v-if="getStatusIcon(leave.workflow_state)"
                   class="leaves-icon"
-                  :class="`leaves-status__${leave.workflow_state}`"
-                />
-                <IconCheck
-                  v-if="leave.workflow_state === LEAVE_STATUS.APPROVED"
-                  class="leaves-icon"
-                  :class="`leaves-status__${leave.workflow_state}`"
-                />
-                <IconClose
-                  v-if="leave.workflow_state === LEAVE_STATUS.REJECTED"
-                  class="leaves-icon"
-                  :class="`leaves-status__${leave.workflow_state}`"
-                />
-                <IconVisibility
-                  v-if="leave.workflow_state === LEAVE_STATUS.PENDING"
-                  class="leaves-icon"
-                  :class="`leaves-status__${leave.workflow_state}`"
-                />
-                <IconBlock
-                  v-if="leave.workflow_state === LEAVE_STATUS.CANCELLED"
-                  class="leaves-icon"
-                  :class="`leaves-status__${leave.workflow_state}`"
+                  :class="leaveStatusClass(leave.workflow_state)"
                 />
                 <p class="leaves-type">
                   {{
@@ -314,10 +317,16 @@ onIonViewWillEnter(async () => {
             </ion-col>
             <div class="leaves-content-wrapper">
               <p class="leaves-label-white">
-                <span :class="`leaves-status__${leave.workflow_state}`">{{
-                  leave.workflow_state
+                <span :class="leaveStatusClass(leave.workflow_state)">{{
+                  getStatusLabel(leave.workflow_state)
                 }}</span>
                 - {{ leave.name }}
+              </p>
+              <p
+                v-if="getRespondLabel(leave.workflow_state)"
+                class="leaves-label-white leaves-status__Pending"
+              >
+                {{ getRespondLabel(leave.workflow_state) }}
               </p>
               <p class="leaves-label-white">
                 <span class="leaves-label"

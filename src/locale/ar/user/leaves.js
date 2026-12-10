@@ -10,6 +10,16 @@ export default {
   to_date: "حتى تاريخ",
   select_leave_type: "اختر نوع الإجازة",
   enter_reason: "أدخل السبب هنا",
+  state: {
+    pending: "قيد الانتظار",
+    draft: "مسودة",
+    pending_reliever: "بانتظار البديل",
+    pending_approver: "بانتظار الموافقة",
+    new_dates_proposed: "تم اقتراح تواريخ جديدة",
+    respond_new_dates: "تم اقتراح تواريخ جديدة. يرجى الرد.",
+    pending_hr: "بانتظار الموارد البشرية",
+    pending_confirmation: "بانتظار التأكيد",
+  },
   card: {
     type: {
       sick_leave: "إجازة مرضية",
