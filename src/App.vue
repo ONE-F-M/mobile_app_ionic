@@ -19,6 +19,8 @@ import { useAppVersion } from "@/composable/useAppVersion.js";
 import { useNetworkStatus } from "@/composable/useNetworkStatus.js";
 import AppUpdateGate from "@/components/AppUpdateGate.vue";
 import { useUserStore } from "@/store/user";
+import router from "@/router";
+import { appLinkPath } from "@/utils/notificationUrl";
 
 const langStore = useLangStore();
 const { rtl } = storeToRefs(langStore);
@@ -30,6 +32,9 @@ const userStore = useUserStore();
 const { checkAppVersion } = useAppVersion();
 const { start: startNetworkStatus } = useNetworkStatus();
 let appStateListener;
+let appUrlListener;
+
+const openAppLink = ({ url }) => router.push(appLinkPath(router, url));
 
 onMounted(async () => {
   startNetworkStatus().catch((err) => console.warn("Network status unavailable: ", err));
@@ -48,6 +53,12 @@ onMounted(async () => {
   ) {
     register().catch((err) => console.warn("Web push token refresh failed: ", err));
   }
+  appUrlListener = await CapacitorApp.addListener('appUrlOpen', openAppLink);
+  if (Capacitor.isNativePlatform()) {
+    CapacitorApp.getLaunchUrl()
+      .then((launch) => launch?.url && openAppLink(launch))
+      .catch((err) => console.error("Failed to open the app link: ", err));
+  }
   appStateListener = await CapacitorApp.addListener('appStateChange', ({ isActive }) => {
     if (isActive) {
       checkAppVersion();
@@ -58,6 +69,7 @@ onMounted(async () => {
 
 onUnmounted(() => {
   appStateListener?.remove();
+  appUrlListener?.remove();
 });
 
 const platform = computed(() => Capacitor.getPlatform());

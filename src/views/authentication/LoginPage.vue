@@ -11,6 +11,7 @@ import {
   toastController
 } from "@ionic/vue";
 import { ref, watch } from "vue";
+import { useRouter } from "vue-router";
 
 import auth from "@/api/authentication";
 import { useUserStore } from "@/store/user";
@@ -19,11 +20,14 @@ import { storeToRefs } from "pinia";
 import Header from "@/components/Header.vue";
 import AutofillUsername from "@/components/auth/AutofillUsername.vue";
 import { usePushRegistration } from "@/composable/usePushRegistration";
+import { takePendingRedirect } from "@/middleware/loggedIn";
+import { toRouterPath } from "@/utils/notificationUrl";
 
 const userStore = useUserStore();
 const authStore = useAuthStore();
 const { employeeId, userName } = storeToRefs(authStore);
 const router = useIonRouter();
+const vueRouter = useRouter();
 
 const isLoading = ref(false);
 const isIncorrectPassword = ref(false);
@@ -75,7 +79,7 @@ const login = async () => {
     // 3. Navigation (Immediate)
     // We determine where to go and leave immediately.
     if (data.data.enrolled) {
-      router.push("/app");
+      router.push(toRouterPath(vueRouter, takePendingRedirect(), "/app"));
     } else {
       router.push("/app/enrollment");
     }

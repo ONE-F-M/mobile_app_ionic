@@ -1,4 +1,12 @@
 {
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["8R3SW4662G.com.onefacilitiesmanagement.ios.apps"],
+        "components": [{ "/": "/*" }]
+      }
+    ]
+  },
   "webcredentials": {
     "apps": ["8R3SW4662G.com.onefacilitiesmanagement.ios.apps"]
   }

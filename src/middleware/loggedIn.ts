@@ -1,5 +1,14 @@
 import { useUserStore } from "@/store/user";
 
+// The page a signed-out user asked for, opened once they sign in.
+let pendingRedirect: string | null = null;
+
+export function takePendingRedirect() {
+  const path = pendingRedirect;
+  pendingRedirect = null;
+  return path;
+}
+
 /**
  * Global navigation guard. Export this and use it in router.beforeEach().
  * - Routes with meta.isGuest = true → redirect authenticated users to /app
@@ -10,7 +19,7 @@ export function authGuard(to: any, from: any, next: any) {
   const isAuthenticated = !!(userStore.user && userStore.token);
 
   if (to.meta.requiresAuth && !isAuthenticated) {
-    // Save where the user was trying to go
+    pendingRedirect = to.fullPath;
     next({ path: "/app/select-language", query: { redirect: to.fullPath } });
   } else if (to.meta.isGuest && isAuthenticated) {
     next({ path: "/app" });
