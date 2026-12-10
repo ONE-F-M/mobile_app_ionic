@@ -257,12 +257,10 @@ onIonViewWillEnter(async () => {
   await Promise.all([fetchLeaves({ isInitial: true }), fetchLeaveTypes()]);
 });
 
-// Pull to refresh: isInitial is left off so the cache is skipped and the list is always fetched.
+// Without isInitial the cache is skipped.
 const handleRefresh = async (event) => {
   try {
     await fetchLeaves({ keepOnError: true });
-  } catch (error) {
-    showErrorToast(error?.data?.message, error?.data?.error, error?.data?.status_code);
   } finally {
     event.target.complete();
   }

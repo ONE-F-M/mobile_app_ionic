@@ -81,8 +81,6 @@ onIonViewWillEnter(async () => {
   await fetchNotifications();
 });
 
-// Pull to refresh: there is no cache here. On failure fetchPage shows the error toast
-// and leaves the notifications already on screen.
 const handleRefresh = async (event) => {
   try {
     await fetchNotifications();

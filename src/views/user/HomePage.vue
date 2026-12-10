@@ -91,8 +91,7 @@ onIonViewDidEnter(() => {
   refreshDataIfNeeded();
 });
 
-// Pull to refresh: call the fetches directly so the cache timeouts in refreshDataIfNeeded are skipped.
-// The store prefetches swallow their own errors, so only the services fetch can raise the toast.
+// Calls the fetches directly to skip the cache timeouts in refreshDataIfNeeded.
 const handleRefresh = async (event) => {
   try {
     const employeeId = userStore.user?.employee_id;
@@ -105,8 +104,6 @@ const handleRefresh = async (event) => {
       );
     }
     await Promise.all(tasks);
-  } catch (error) {
-    showErrorToast(error?.data?.message, error, error?.status || error?.data?.status_code);
   } finally {
     event.target.complete();
   }
