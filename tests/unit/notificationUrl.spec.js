@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { NOTIFICATION_FALLBACK_PATH, toRouterPath } from "@/utils/notificationUrl";
 
-const KNOWN = ["/leaves/HR-LAP-1", "/resignation", "/checkin", "/notification"];
+const KNOWN = ["/app/leave-application/HR-LAP-1", "/app/employee-resignation", "/app/employee-checkin", "/app/notification"];
 const router = {
   resolve: (path) => {
     const bare = path.split(/[?#]/)[0];
@@ -15,11 +15,11 @@ describe("toRouterPath", () => {
   });
 
   test("keeps a query string on a known route", () => {
-    expect(toRouterPath(router, "/checkin?from=push")).toBe("/checkin?from=push");
+    expect(toRouterPath(router, "/app/employee-checkin?from=push")).toBe("/app/employee-checkin?from=push");
   });
 
   test("turns a same-origin absolute url into a path", () => {
-    expect(toRouterPath(router, `${window.location.origin}/resignation`)).toBe("/resignation");
+    expect(toRouterPath(router, `${window.location.origin}/app/employee-resignation`)).toBe("/app/employee-resignation");
   });
 
   test("sends a route the app does not have to the notification list", () => {
@@ -27,7 +27,7 @@ describe("toRouterPath", () => {
   });
 
   test("refuses a url on another site", () => {
-    expect(toRouterPath(router, "https://example.com/checkin")).toBe(NOTIFICATION_FALLBACK_PATH);
+    expect(toRouterPath(router, "https://example.com/app/employee-checkin")).toBe(NOTIFICATION_FALLBACK_PATH);
   });
 
   test("falls back for a missing or empty url", () => {

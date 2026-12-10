@@ -2,8 +2,8 @@ import { useUserStore } from "@/store/user";
 
 /**
  * Global navigation guard. Export this and use it in router.beforeEach().
- * - Routes with meta.isGuest = true → redirect authenticated users to /home
- * - Routes with meta.requiresAuth = true → redirect unauthenticated users to /
+ * - Routes with meta.isGuest = true → redirect authenticated users to /app
+ * - Routes with meta.requiresAuth = true → redirect unauthenticated users to /app/select-language
  */
 export function authGuard(to: any, from: any, next: any) {
   const userStore = useUserStore();
@@ -11,9 +11,9 @@ export function authGuard(to: any, from: any, next: any) {
 
   if (to.meta.requiresAuth && !isAuthenticated) {
     // Save where the user was trying to go
-    next({ path: "/", query: { redirect: to.fullPath } });
+    next({ path: "/app/select-language", query: { redirect: to.fullPath } });
   } else if (to.meta.isGuest && isAuthenticated) {
-    next({ path: "/home" });
+    next({ path: "/app" });
   } else {
     next();
   }
@@ -23,7 +23,7 @@ export function authGuard(to: any, from: any, next: any) {
 export const isLoggedInForbidden = (to: any, from: any, next: any) => {
   const userStore = useUserStore();
   if (userStore.user && userStore.token) {
-    next({ path: "/home" });
+    next({ path: "/app" });
   } else {
     next();
   }
@@ -32,7 +32,7 @@ export const isLoggedInForbidden = (to: any, from: any, next: any) => {
 export const isAuthenticated = (to: any, from: any, next: any) => {
   const userStore = useUserStore();
   if (!userStore.user || !userStore.token) {
-    next({ path: "/" });
+    next({ path: "/app/select-language" });
   } else {
     next();
   }

@@ -208,7 +208,7 @@ const getSiteLocation = async () => {
 
     if (enrollmentData?.enrolled === false) {
       showErrorToast(`You have not enrolled your face. Please enroll.`);
-      router.push("/enrollment");
+      router.push("/app/enrollment");
       return false;
     }
 
@@ -275,7 +275,7 @@ const verifyCheckin = async () => {
 
     showSuccessToast(`You have ${type} successfully`);
 
-    router.push("/dashboard");
+    router.push("/app/dashboard");
   } catch (error) {
     console.error("Checkin Error:", error);
     // Robust Error Handling
@@ -469,7 +469,7 @@ onMounted(async () => {
 
   // Before any camera or location call: show the data-use notice first.
   if (!(await hasDataUseConsent())) {
-    router.replace({ path: "/data-use", query: { next: route.fullPath } });
+    router.replace({ path: "/app/data-use", query: { next: route.fullPath } });
     return;
   }
 

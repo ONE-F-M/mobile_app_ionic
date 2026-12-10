@@ -28,7 +28,7 @@ const visibleServices = computed(() =>
 
 const logout = () => {
   userStore.logout();
-  router.push("/");
+  router.push("/app/select-language");
 };
 
 if (!userStore.user || !userStore.token) {

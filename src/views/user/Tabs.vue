@@ -22,19 +22,19 @@ import {
       <ion-tabs>
         <ion-router-outlet />
         <ion-tab-bar class="navigation-tabs" slot="bottom">
-          <ion-tab-button tab="home" href="/dashboard">
+          <ion-tab-button tab="home" href="/app/dashboard">
             <ion-icon :icon="homeOutline" />
             {{ $t("user.home.title") }}
           </ion-tab-button>
-          <ion-tab-button tab="service" href="/service">
+          <ion-tab-button tab="service" href="/app/service">
             <ion-icon :icon="gridOutline" />
             {{ $t("user.service.title") }}
           </ion-tab-button>
-          <ion-tab-button tab="notification" href="/notification">
+          <ion-tab-button tab="notification" href="/app/notification">
             <ion-icon :icon="notificationsOutline" />
             {{ $t("user.notification.title") }}
           </ion-tab-button>
-          <ion-tab-button tab="profile" href="/profile">
+          <ion-tab-button tab="profile" href="/app/profile">
             <ion-icon :icon="personOutline" />
             {{ $t("user.profile.title") }}
           </ion-tab-button>

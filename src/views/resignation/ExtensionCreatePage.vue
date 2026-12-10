@@ -209,7 +209,7 @@ const isLoading = ref(false);
 const supervisorLoading = ref(false);
 
 const triggerBack = () => {
-  router.canGoBack() ? router.back() : router.push("/resignation");
+  router.canGoBack() ? router.back() : router.push("/app/employee-resignation");
 };
 
 const extensionFile = useFileAttachment();

@@ -37,7 +37,7 @@ const showAcceptModal = ref(false);
 const showRejectModal = ref(false);
 const isLoading = ref(false);
 const triggerBack = () => {
-  router.push("/leaves");
+  router.push("/app/leave-application");
 };
 const leaveDetails = ref({});
 const proofDocumentName = computed(() => {

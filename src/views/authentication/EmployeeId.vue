@@ -51,10 +51,10 @@ const nextStep = async () => {
 
     if (data.data.registered) {
       authStore.setRegistered(true);
-      return router.push("/login");
+      return router.push("/app/login");
     } else {
       authStore.setRegistered(false);
-      return router.push("/register");
+      return router.push("/app/register");
     }
   } catch (error) {
     showErrorToast(error?.data?.message, error?.data?.error, error?.data?.status_code);
@@ -65,7 +65,7 @@ const nextStep = async () => {
 };
 
 const prevStep = () => {
-  router.push("/");
+  router.push("/app/select-language");
 };
 
 onIonViewDidLeave(() => {

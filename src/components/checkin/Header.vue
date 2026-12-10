@@ -15,7 +15,7 @@ defineEmits(["open-date-picker"]);
 const router = useIonRouter();
 
 const triggerBack = () => {
-  router.push("/home");
+  router.push("/app");
 };
 </script>
 

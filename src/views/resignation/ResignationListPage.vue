@@ -53,7 +53,7 @@
         <BilingualText v-if="!myResignations.length && !isLoading" tag="p" class="empty-state" tKey="resignation.no_records" fallback="No resignation records found." />
       </div>
 
-      <ion-button class="leaves-add-button" @click="router.push('/resignation/add')">
+      <ion-button class="leaves-add-button" @click="router.push('/app/employee-resignation/new')">
         <IconPlus />
         <ion-text>
           <BilingualText tag="p" class="leaves-add-button-label" tKey="resignation.initiate_resignation" fallback="Initiate Resignation" />
@@ -103,11 +103,11 @@ const formatDateToDisplay = (date, format = "DD-MM-YYYY") => {
 };
 
 const triggerBack = () => {
-  router.push("/home");
+  router.push("/app");
 };
 
 const goToDetail = (id) => {
-  router.push(`/resignation/add/${id}`);
+  router.push(`/app/employee-resignation/${id}`);
 };
 
 const fetchResignations = async () => {

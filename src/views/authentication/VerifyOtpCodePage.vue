@@ -110,7 +110,7 @@ const verifyCode = async () => {
 
     authStore.setPasswordCode(data.data.password_token);
     showSuccessToast("Verification successfully");
-    router.push("/register/set-password");
+    router.push("/app/register/set-password");
   } catch (error) {
     console.error("OTP verification failed:", error);
     showErrorToast(error?.data?.message, error?.data?.error, error?.data?.status_code);

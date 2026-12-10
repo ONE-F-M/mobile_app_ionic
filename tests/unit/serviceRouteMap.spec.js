@@ -13,12 +13,12 @@ const registeredInRouter = (path) =>
 
 describe("serviceRouteMap", () => {
   it("returns the route for services with a registered screen", () => {
-    expect(getServiceRoute("Checkin Checkout")).toBe("/checkin");
-    expect(getServiceRoute("Leaves")).toBe("/leaves");
-    expect(getServiceRoute("New Leave Application")).toBe("/leaves/add");
-    expect(getServiceRoute("Employee Resignation")).toBe("/resignation");
-    expect(getServiceRoute("Uniform Request")).toBe("/uniform-request");
-    expect(getServiceRoute("Penalty Issuance")).toBe("/penalty-issuance");
+    expect(getServiceRoute("Checkin Checkout")).toBe("/app/employee-checkin");
+    expect(getServiceRoute("Leaves")).toBe("/app/leave-application");
+    expect(getServiceRoute("New Leave Application")).toBe("/app/leave-application/new");
+    expect(getServiceRoute("Employee Resignation")).toBe("/app/employee-resignation");
+    expect(getServiceRoute("Uniform Request")).toBe("/app/request-for-material/new");
+    expect(getServiceRoute("Penalty Issuance")).toBe("/app/penalty-issuance/new");
   });
 
   it("returns null for services whose route is not registered", () => {

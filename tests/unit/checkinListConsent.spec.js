@@ -71,7 +71,7 @@ describe("CheckinListPage.vue data-use consent", () => {
 
     await enterPage();
 
-    expect(routerReplace).toHaveBeenCalledWith({ path: "/data-use", query: { next: "/checkin" } });
+    expect(routerReplace).toHaveBeenCalledWith({ path: "/app/data-use", query: { next: "/app/employee-checkin" } });
     expect(getCurrentPositionSafe).not.toHaveBeenCalled();
   });
 

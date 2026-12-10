@@ -261,15 +261,15 @@ const hasPendingExtension = computed(() => {
 });
 
 const triggerBack = () => {
-  router.canGoBack() ? router.back() : router.push("/resignation");
+  router.canGoBack() ? router.back() : router.push("/app/employee-resignation");
 };
 
 const goToWithdrawal = () => {
-  router.push("/resignation/withdraw");
+  router.push("/app/employee-resignation-withdrawal/new");
 };
 
 const goToExtension = () => {
-  router.push("/resignation/extend");
+  router.push("/app/employee-resignation-date-adjustment/new");
 };
 
 const refreshResignation = async () => {
