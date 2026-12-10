@@ -204,6 +204,13 @@ const routes = [
     component: () => import('@/views/resignation/ExtensionCreatePage.vue'),
     meta: { requiresAuth: true },
   },
+
+  // Any address that is not registered goes to /app; authGuard then sends a guest to language selection.
+  {
+    path: "/:pathMatch(.*)*",
+    name: "not-found",
+    redirect: "/app",
+  },
 ];
 
 const router = createRouter({

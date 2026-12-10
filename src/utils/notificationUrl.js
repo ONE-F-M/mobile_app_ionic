@@ -15,7 +15,9 @@ export function toRouterPath(router, rawUrl) {
 
     const path = parsed.pathname + parsed.search + parsed.hash;
     const resolved = router.resolve(path);
-    return resolved.matched.length ? resolved.fullPath : NOTIFICATION_FALLBACK_PATH;
+    // The catch-all route matches every path, so it does not count as a known screen.
+    const known = resolved.matched.length > 0 && !resolved.matched.some((record) => record.name === "not-found");
+    return known ? resolved.fullPath : NOTIFICATION_FALLBACK_PATH;
   } catch (err) {
     return NOTIFICATION_FALLBACK_PATH;
   }
