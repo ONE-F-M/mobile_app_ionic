@@ -14,6 +14,8 @@ import {
   IonInput,
   IonCol,
   IonCheckbox,
+  IonRefresher,
+  IonRefresherContent,
 } from "@ionic/vue";
 import PageHeader from "@/components/common/PageHeader.vue";
 import { computed, nextTick, ref, shallowRef, watch } from "vue";
@@ -193,7 +195,7 @@ const isToDatePickerOpen = shallowRef(false);
 // Cache TTL — skip API call if data is < 5 minutes old
 const CACHE_TTL = 5 * 60 * 1000;
 
-const fetchLeaves = async ({ isInitial } = {}) => {
+const fetchLeaves = async ({ isInitial, keepOnError } = {}) => {
   const fromDate = dayjs(selectedDates.value.start).format("YYYY-MM-DD");
   const toDate = dayjs(selectedDates.value.end).format("YYYY-MM-DD");
   const leaveType = selectedLeaveType.value;
@@ -241,8 +243,11 @@ const fetchLeaves = async ({ isInitial } = {}) => {
     userStore.lastLeavesFetch = Date.now();
   } catch (error) {
     showErrorToast(error?.data?.message, error?.data?.error, error?.data?.status_code);
-    myLeaves.value = [];
-    leavesReportsTo.value = [];
+    // A pull to refresh that fails keeps the list the user already has.
+    if (!keepOnError) {
+      myLeaves.value = [];
+      leavesReportsTo.value = [];
+    }
   } finally {
     isOpenDatePicker.value = false;
   }
@@ -251,11 +256,26 @@ const fetchLeaves = async ({ isInitial } = {}) => {
 onIonViewWillEnter(async () => {
   await Promise.all([fetchLeaves({ isInitial: true }), fetchLeaveTypes()]);
 });
+
+// Pull to refresh: isInitial is left off so the cache is skipped and the list is always fetched.
+const handleRefresh = async (event) => {
+  try {
+    await fetchLeaves({ keepOnError: true });
+  } catch (error) {
+    showErrorToast(error?.data?.message, error?.data?.error, error?.data?.status_code);
+  } finally {
+    event.target.complete();
+  }
+};
 </script>
 
 <template>
   <ion-page>
     <ion-content class="ion-padding leaves-page">
+      <ion-refresher slot="fixed" @ionRefresh="handleRefresh($event)">
+        <ion-refresher-content></ion-refresher-content>
+      </ion-refresher>
+
       <PageHeader
         class="leaves-page-header"
         :title="$t('user.leaves.leaves')"

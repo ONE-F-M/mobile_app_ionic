@@ -2,6 +2,8 @@
 import {
   IonContent,
   IonPage,
+  IonRefresher,
+  IonRefresherContent,
   onIonViewDidEnter,
   useIonRouter,
 } from "@ionic/vue";
@@ -42,14 +44,17 @@ const goToServicePage = (service) => {
   }
 };
 
-const fetchServices = async () => {
+const fetchServices = async ({ keepOnError = false } = {}) => {
   try {
     const { data } = await configuration.getUserServices();
 
     services.value = data.data.service_detail;
   } catch (error) {
     showErrorToast(error?.data?.message, error, error?.status || error?.data?.status_code);
-    services.value = [];
+    // A pull to refresh that fails keeps the services already on screen.
+    if (!keepOnError) {
+      services.value = [];
+    }
   }
 };
 
@@ -91,11 +96,37 @@ onIonViewDidEnter(() => {
   fetchServices();
   refreshDataIfNeeded();
 });
+
+// Pull to refresh: call the fetches directly so the cache timeouts in refreshDataIfNeeded are skipped.
+// The store prefetches swallow their own errors, so only the services fetch can raise the toast.
+const handleRefresh = async (event) => {
+  try {
+    const employeeId = userStore.user?.employee_id;
+    const tasks = [fetchServices({ keepOnError: true })];
+    if (employeeId) {
+      tasks.push(
+        userStore.prefetchCheckins(employeeId),
+        userStore.prefetchLeaves(employeeId),
+        userStore.prefetchShifts(employeeId),
+        userStore.prefetchStockEntries(employeeId)
+      );
+    }
+    await Promise.all(tasks);
+  } catch (error) {
+    showErrorToast(error?.data?.message, error, error?.status || error?.data?.status_code);
+  } finally {
+    event.target.complete();
+  }
+};
 </script>
 
 <template>
   <ion-page>
     <ion-content class="ion-padding user-home-page">
+      <ion-refresher slot="fixed" @ionRefresh="handleRefresh($event)">
+        <ion-refresher-content></ion-refresher-content>
+      </ion-refresher>
+
       <Header>{{ $t("user.home.title") }}</Header>
       
       <div class="services">

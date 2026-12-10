@@ -9,6 +9,8 @@ import {
   IonSkeletonText,
   useIonRouter,
   onIonViewWillEnter,
+  IonRefresher,
+  IonRefresherContent,
 } from "@ionic/vue";
 
 import IconPlus from "@/components/icon/Plus.vue";
@@ -213,11 +215,27 @@ onBeforeUnmount(() => {
 const openDatePicker = () => {
   isOpenDatePicker.value = true;
 };
+
+// Pull to refresh: isInitial is left off so the cache is skipped and the list is always fetched.
+// fetchCheckinList shows the error toast itself and leaves the old list in place on failure.
+const handleRefresh = async (event) => {
+  try {
+    await fetchCheckinList();
+  } catch (error) {
+    showErrorToast(getErrorMessage(error));
+  } finally {
+    event.target.complete();
+  }
+};
 </script>
 
 <template>
   <ion-page>
     <ion-content class="checkin-page">
+      <ion-refresher slot="fixed" @ionRefresh="handleRefresh($event)">
+        <ion-refresher-content></ion-refresher-content>
+      </ion-refresher>
+
       <CheckinHeader
         class="checkin-page-header"
         @open-date-picker="openDatePicker"

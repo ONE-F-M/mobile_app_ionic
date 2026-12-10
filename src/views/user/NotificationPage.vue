@@ -1,5 +1,11 @@
 <script setup>
-import { IonContent, IonPage, onIonViewWillEnter } from "@ionic/vue";
+import {
+  IonContent,
+  IonPage,
+  IonRefresher,
+  IonRefresherContent,
+  onIonViewWillEnter,
+} from "@ionic/vue";
 
 import BellIcon from "@/components/icon/BellIcon.vue";
 import Header from "@/components/Header.vue";
@@ -38,11 +44,27 @@ const fetchNotifications = async () => {
 onIonViewWillEnter(async () => {
   await fetchNotifications();
 });
+
+// Pull to refresh: there is no cache here. On failure fetchNotifications shows the error toast
+// and leaves the notifications already on screen.
+const handleRefresh = async (event) => {
+  try {
+    await fetchNotifications();
+  } catch (error) {
+    showErrorToast(error?.data?.message, error?.data?.error, error?.data?.status_code);
+  } finally {
+    event.target.complete();
+  }
+};
 </script>
 
 <template>
   <ion-page>
     <ion-content class="ion-padding content">
+      <ion-refresher slot="fixed" @ionRefresh="handleRefresh($event)">
+        <ion-refresher-content></ion-refresher-content>
+      </ion-refresher>
+
       <Header>{{ $t("user.notification.title") }}</Header>
       <div class="notifications-wrapper">
         <template v-for="notification in notifications">
