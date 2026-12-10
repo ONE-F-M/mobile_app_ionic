@@ -31,9 +31,11 @@ import { usePushRegistration } from "@/composable/usePushRegistration";
 import { Capacitor } from '@capacitor/core';
 import { useFileAttachment } from "@/composable/useFileAttachment";
 import { useDebugMenu } from "@/composable/useDebugMenu";
+import { useConfirmAlert } from "@/composable/useConfirmAlert";
 import { resizeDataUrl } from "@/utils/resizeImage.js";
 
 const { pickPhoto } = useFileAttachment();
+const { showConfirm } = useConfirmAlert();
 
 const { t } = useI18n();
 
@@ -145,6 +147,14 @@ const changeLanguage = (lang) => {
 };
 
 const logout = async () => {
+  const confirmed = await showConfirm(
+    t("user.profile.logout_confirm.header"),
+    t("user.profile.logout_confirm.message"),
+    t("user.profile.logout"),
+    t("user.profile.logout_confirm.cancel")
+  );
+  if (!confirmed) return;
+
   // Before logout: the backend call needs the session logout() clears.
   try {
     await unregister();

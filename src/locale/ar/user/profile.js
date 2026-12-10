@@ -17,6 +17,11 @@ export default {
   },
   settings: "الإعدادات",
   logout: "تسجيل الخروج",
+  logout_confirm: {
+    header: "تسجيل الخروج؟",
+    message: "هل أنت متأكد أنك تريد تسجيل الخروج من حسابك؟",
+    cancel: "إلغاء",
+  },
   image_updated: "تم تحديث صورة الملف الشخصي بنجاح",
   set_profile_image: "تعيين صورة الملف الشخصي",
   version: "الإصدار",
