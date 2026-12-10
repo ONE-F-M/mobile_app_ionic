@@ -89,6 +89,14 @@ const updatePassword = async () => {
 
     userStore.setUser(data.data);
     userStore.setToken(data.data.token);
+    userStore.setRefreshToken(data.data.refresh_token);
+    userStore.setEndpointStatus(data.data.endpoint_state);
+    userStore.setShiftWorking(data.data.shift_working);
+
+    userStore.prefetchCheckins(data.data.employee_id);
+    userStore.prefetchLeaves(data.data.employee_id);
+    userStore.prefetchShifts(data.data.employee_id);
+    userStore.prefetchGeolocation(data.data.employee_id);
 
     authStore.setEmployeeIdentificator(data.data.name);
 
