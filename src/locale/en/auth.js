@@ -33,6 +33,7 @@ export default {
     continue: "Continue",
     show_password: "Show password",
     hide_password: "Hide password",
+    use_different_id: "Use a different ID",
   },
   otp_method: {
     email: "Email",

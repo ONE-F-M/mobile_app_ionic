@@ -25,6 +25,7 @@ vi.mock("@ionic/vue", () => {
       template: '<input :value="modelValue" @input="$emit(\'update:modelValue\', $event.target.value)" />',
     },
     onIonViewDidLeave: vi.fn(),
+    onIonViewWillEnter: vi.fn(),
     onIonViewDidEnter: vi.fn(),
     useIonRouter: () => ({ back: vi.fn(), push: vi.fn(), replace: vi.fn() }),
     createAnimation: vi.fn(),
