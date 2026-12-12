@@ -10,6 +10,10 @@ export default {
     error: "خطأ!",
     success: "نجاح!",
   },
+  a11y: {
+    back: "رجوع",
+    filters: "عوامل التصفية",
+  },
   select_date: "اختر التاريخ",
   cancel: "إلغاء",
   ok: "موافق",

@@ -5,7 +5,8 @@ const KNOWN = ["/app/leave-application/HR-LAP-1", "/app/employee-resignation", "
 const router = {
   resolve: (path) => {
     const bare = path.split(/[?#]/)[0];
-    return { matched: KNOWN.includes(bare) ? [{}] : [], fullPath: path };
+    // Like the real router: an unregistered path matches the catch-all "not-found" route.
+    return { matched: KNOWN.includes(bare) ? [{}] : [{ name: "not-found" }], fullPath: path };
   },
 };
 
@@ -24,6 +25,11 @@ describe("toRouterPath", () => {
 
   test("sends a route the app does not have to the notification list", () => {
     expect(toRouterPath(router, "/payslip")).toBe(NOTIFICATION_FALLBACK_PATH);
+  });
+
+  test("sends an old removed path and an unknown /app path to the notification list", () => {
+    expect(toRouterPath(router, "/leaves/HR-LAP-2026-02034")).toBe(NOTIFICATION_FALLBACK_PATH);
+    expect(toRouterPath(router, "/app/does-not-exist")).toBe(NOTIFICATION_FALLBACK_PATH);
   });
 
   test("refuses a url on another site", () => {

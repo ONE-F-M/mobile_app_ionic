@@ -19,6 +19,7 @@ import { useAuthStore } from "@/store/auth";
 import { storeToRefs } from "pinia";
 import Header from "@/components/Header.vue";
 import AutofillUsername from "@/components/auth/AutofillUsername.vue";
+import Visibility from "@/components/icon/Visibility.vue";
 import { usePushRegistration } from "@/composable/usePushRegistration";
 import { takePendingRedirect } from "@/middleware/loggedIn";
 import { toRouterPath } from "@/utils/notificationUrl";
@@ -33,6 +34,7 @@ const isLoading = ref(false);
 const isIncorrectPassword = ref(false);
 const passwordInput = ref(null); // Reference for auto-focus
 const password = ref("");
+const showPassword = ref(false);
 
 const { register } = usePushRegistration();
 
@@ -132,6 +134,7 @@ const login = async () => {
 onIonViewDidLeave(() => {
   isLoading.value = false;
   password.value = "";
+  showPassword.value = false;
   isIncorrectPassword.value = false;
 });
 
@@ -186,7 +189,7 @@ watch(
             ref="passwordInput"
             v-model="password"
             fill="outline"
-            type="password"
+            :type="showPassword ? 'text' : 'password'"
             name="password"
             autocomplete="current-password"
             :label="$t('login.password')"
@@ -197,7 +200,22 @@ watch(
               'ion-touched ion-invalid': isIncorrectPassword,
             }"
             :error-text="$t('auth.invalid.password')"
-          />
+          >
+            <ion-button
+              slot="end"
+              fill="clear"
+              type="button"
+              class="password-toggle"
+              :aria-label="
+                showPassword
+                  ? $t('auth.action.hide_password')
+                  : $t('auth.action.show_password')
+              "
+              @click="showPassword = !showPassword"
+            >
+              <Visibility aria-hidden="true" />
+            </ion-button>
+          </ion-input>
           
           <ion-button
             type="submit"
@@ -289,6 +307,17 @@ watch(
   display: inline-block;
   padding: 12px 0;
   margin: -12px 0;
+}
+
+.password-toggle {
+  margin: 0;
+  --padding-start: 8px;
+  --padding-end: 8px;
+
+  svg {
+    width: 24px;
+    height: auto;
+  }
 }
 
 .login-button {

@@ -17,6 +17,11 @@ export default {
   },
   settings: "Settings",
   logout: "Logout",
+  logout_confirm: {
+    header: "Log out?",
+    message: "Are you sure you want to log out of your account?",
+    cancel: "Cancel",
+  },
   image_updated: "Profile image updated successfully",
   set_profile_image: "Set Profile Image",
   version: "Version",
