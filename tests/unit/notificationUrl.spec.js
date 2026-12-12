@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { NOTIFICATION_FALLBACK_PATH, toRouterPath } from "@/utils/notificationUrl";
+import { NOTIFICATION_FALLBACK_PATH, appLinkPath, toRouterPath } from "@/utils/notificationUrl";
 
 const KNOWN = ["/app/leave-application/HR-LAP-1", "/app/employee-resignation", "/app/employee-checkin", "/app/notification"];
 const router = {
@@ -39,5 +39,23 @@ describe("toRouterPath", () => {
   test("falls back for a missing or empty url", () => {
     expect(toRouterPath(router, undefined)).toBe(NOTIFICATION_FALLBACK_PATH);
     expect(toRouterPath(router, "  ")).toBe(NOTIFICATION_FALLBACK_PATH);
+  });
+});
+
+describe("appLinkPath", () => {
+  test("opens a mobile.one-fm.com link on its screen", () => {
+    expect(appLinkPath(router, "https://mobile.one-fm.com/app/leave-application/HR-LAP-1")).toBe(
+      "/app/leave-application/HR-LAP-1"
+    );
+  });
+
+  test("keeps the link's query string", () => {
+    expect(appLinkPath(router, "https://mobile.one-fm.com/app/employee-checkin?from=email")).toBe(
+      "/app/employee-checkin?from=email"
+    );
+  });
+
+  test("opens Home for a path the app does not have", () => {
+    expect(appLinkPath(router, "https://mobile.one-fm.com/leaves/HR-LAP-1")).toBe("/app");
   });
 });
