@@ -43,6 +43,7 @@ const mountPage = () =>
         Header: true,
         StepIndicator: true,
         HelloName: true,
+        AutofillUsername: true,
         InputBox: { template: "<div><slot /></div>" },
       },
       mocks: { $t: (key) => key },
