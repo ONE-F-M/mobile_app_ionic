@@ -9,7 +9,8 @@
 import { IonApp, IonRouterOutlet } from "@ionic/vue";
 import { useLangStore } from "@/store/lang.js";
 import { storeToRefs } from "pinia";
-import { computed, onMounted, onUnmounted } from 'vue';
+import { computed, onMounted, onUnmounted, watch } from 'vue';
+import { setUser as setSentryUser } from "@sentry/capacitor";
 import { Capacitor } from '@capacitor/core';
 import { App as CapacitorApp } from '@capacitor/app';
 import { useResignationNotifier } from '@/composable/useResignationNotifier';
@@ -31,6 +32,12 @@ const { addListeners, register } = usePushRegistration();
 const userStore = useUserStore();
 const { checkAppVersion } = useAppVersion();
 const { start: startNetworkStatus } = useNetworkStatus();
+// Sentry gets the employee id only (no name, email or IP); signed out clears it.
+watch(
+  () => userStore.user?.employee_id,
+  (employeeId) => setSentryUser(employeeId ? { id: employeeId } : null),
+  { immediate: true },
+);
 let appStateListener;
 let appUrlListener;
 
