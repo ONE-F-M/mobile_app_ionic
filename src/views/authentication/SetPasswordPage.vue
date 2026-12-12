@@ -15,6 +15,7 @@ import Header from "@/components/Header.vue";
 import InputBox from "@/components/InputBox.vue";
 import StepIndicator from "@/components/auth/StepIndicator.vue";
 import HelloName from "@/components/auth/HelloName.vue";
+import AutofillUsername from "@/components/auth/AutofillUsername.vue";
 import Visibility from "@/components/icon/Visibility.vue";
 import { useCustomToast } from "@/composable/toast.js";
 import { useAuthStore } from "@/store/auth.js";
@@ -160,6 +161,7 @@ watch(
         </div>
 
         <div>
+          <AutofillUsername :username="employeeId" />
           <template v-if="step == 'password'">
             <InputBox
               :subtitle="
@@ -171,6 +173,7 @@ watch(
             >
               <ion-input
                 :type="showPassword ? 'text' : 'password'"
+                autocomplete="new-password"
                 fill="outline"
                 :label="$t('auth.placeholder.password')"
                 label-placement="floating"
@@ -204,6 +207,7 @@ watch(
               <ion-input
                 ref="confirmInput"
                 :type="showConfirmPassword ? 'text' : 'password'"
+                autocomplete="new-password"
                 fill="outline"
                 :label="$t('auth.placeholder.password')"
                 label-placement="floating"

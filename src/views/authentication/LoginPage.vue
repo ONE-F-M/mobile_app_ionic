@@ -17,6 +17,7 @@ import { useUserStore } from "@/store/user";
 import { useAuthStore } from "@/store/auth";
 import { storeToRefs } from "pinia";
 import Header from "@/components/Header.vue";
+import AutofillUsername from "@/components/auth/AutofillUsername.vue";
 import Visibility from "@/components/icon/Visibility.vue";
 import { usePushRegistration } from "@/composable/usePushRegistration";
 
@@ -171,7 +172,7 @@ watch(
           </div>
         </div>
 
-        <div class="login-password-wrapper">
+        <form class="login-password-wrapper" @submit.prevent="login">
           <p class="login-wrapper-subtitle ion-no-margin">
             {{ $t("login.enterYour") }}
           </p>
@@ -179,11 +180,14 @@ watch(
             {{ $t("login.password") }}
           </h1>
           
+          <AutofillUsername :username="employeeId" />
           <ion-input
             ref="passwordInput"
             v-model="password"
             fill="outline"
             :type="showPassword ? 'text' : 'password'"
+            name="password"
+            autocomplete="current-password"
             :label="$t('login.password')"
             label-placement="floating"
             enterkeyhint="go" 
@@ -210,7 +214,7 @@ watch(
           </ion-input>
           
           <ion-button
-            @click="login"
+            type="submit"
             class="login-button"
             expand="block"
             :disabled="!password || isLoading"
@@ -219,7 +223,7 @@ watch(
             <ion-spinner v-if="isLoading" name="crescent"></ion-spinner>
             <span v-else>{{ $t("login.login") }}</span>
           </ion-button>
-        </div>
+        </form>
         
         <p class="login-description ion-text-center">
           {{ $t("login.forgotPassword") }}

@@ -27,6 +27,17 @@ const removeWebOnlyAssets = () => ({
   },
 })
 
+// apple-app-site-association has no file extension, so preview would serve it without a Content-Type.
+const wellKnownJson = () => ({
+  name: 'well-known-json',
+  configurePreviewServer(server) {
+    server.middlewares.use('/.well-known/apple-app-site-association', (_req, res, next) => {
+      res.setHeader('Content-Type', 'application/json')
+      next()
+    })
+  },
+})
+
 // https://vitejs.dev/config/
 export default defineConfig({
   plugins: [
@@ -40,6 +51,7 @@ export default defineConfig({
     },
     vue(),
     legacy(),
+    wellKnownJson(),
     ...(process.env.NODE_ENV === 'production' && !isNative ? [VitePWA({ registerType: 'autoUpdate' })] : []),
     ...(isNative ? [removeWebOnlyAssets()] : []),
     sentryVitePlugin({
