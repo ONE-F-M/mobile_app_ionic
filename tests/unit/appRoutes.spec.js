@@ -36,6 +36,9 @@ const DOCTYPE_ROWS = [
   ["/app/shift-permission", "views/shift_permission/ShiftPermissionListPage.vue"],
   ["/app/shift-permission/new", "views/shift_permission/ShiftPermissionCreatePage.vue"],
   ["/app/shift-permission/HR-SP-1", "views/shift_permission/ShiftPermissionDetailsPage.vue"],
+  ["/app/shift-request", "views/shifts/ShiftRequestListPage.vue"],
+  ["/app/shift-request/new", "views/shifts/ShiftRequestCreatePage.vue"],
+  ["/app/shift-request/SHR-0001", "views/shifts/ShiftRequestDetailsPage.vue"],
 ];
 
 const OLD_PATHS = [
@@ -89,6 +92,13 @@ describe("app routes", () => {
     expect(memoryRouter.hasRoute("uniform-request")).toBe(true);
     expect(memoryRouter.hasRoute("penalty-issuance")).toBe(true);
     expect(memoryRouter.hasRoute("resignation_extension")).toBe(true);
+    expect(memoryRouter.hasRoute("shift-request-list")).toBe(true);
+  });
+
+  it("protects the three shift request routes with requiresAuth", () => {
+    for (const path of ["/app/shift-request", "/app/shift-request/new", "/app/shift-request/:id"]) {
+      expect(routes.find((r) => r.path === path).meta.requiresAuth, path).toBe(true);
+    }
   });
 
   it("no longer registers the old addresses; they fall to the not-found route", () => {

@@ -12,7 +12,7 @@ import {
   onIonViewWillEnter,
 } from "@ionic/vue";
 import { useI18n } from "vue-i18n";
-import LeavesHeader from "@/components/leaves/Header.vue";
+import LeavesHeader from "@/components/common/PageHeader.vue";
 import { useRoute } from "vue-router";
 import { computed, ref } from "vue";
 import { useUserStore } from "@/store/user";
@@ -37,7 +37,7 @@ const isLoading = ref(false);
 const isActionLoading = ref(false);
 
 const triggerBack = () => {
-  router.push("/shifts");
+  router.push("/app/shift-request");
 };
 
 const shift = ref({});

@@ -84,12 +84,6 @@ const refreshDataIfNeeded = async () => {
   if (now - userStore.lastGeolocationFetch > cacheTimeout) {
     userStore.prefetchGeolocation(employeeId);
   }
-
-  // Stock Entry Prefetch (Last fetch timestamp is in its own store)
-  const stockEntryStore = (await import("@/store/stock_entry")).useStockEntryStore();
-  if (!stockEntryStore.lastFetch || now - stockEntryStore.lastFetch > cacheTimeout) {
-    userStore.prefetchStockEntries(employeeId);
-  }
 };
 
 onIonViewDidEnter(() => {
@@ -107,8 +101,7 @@ const handleRefresh = async (event) => {
       tasks.push(
         userStore.prefetchCheckins(employeeId),
         userStore.prefetchLeaves(employeeId),
-        userStore.prefetchShifts(employeeId),
-        userStore.prefetchStockEntries(employeeId)
+        userStore.prefetchShifts(employeeId)
       );
     }
     await Promise.all(tasks);

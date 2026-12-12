@@ -16,7 +16,7 @@ import {
   IonLabel,
   toastController,
 } from "@ionic/vue";
-import LeavesHeader from "@/components/leaves/Header.vue";
+import LeavesHeader from "@/components/common/PageHeader.vue";
 import { chevronDownOutline } from "ionicons/icons";
 import Datepicker from "@/components/base/Datepicker.vue";
 import { useLangStore } from "@/store/lang.js";
@@ -96,7 +96,7 @@ const submitForm = async () => {
     if (data && data.status_code === 201) {
       showSuccessToast(t("user.shifts.create_shift.success_msg"),4000);
       userStore.prefetchShifts(userStore.user?.employee_id);
-      router.push(`/shifts/${data.data.name}`);
+      router.push(`/app/shift-request/${data.data.name}`);
     }
   } catch (error) {
     const errorData = error?.data || {};
