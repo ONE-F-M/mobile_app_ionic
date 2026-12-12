@@ -10,6 +10,10 @@ export default {
     error: "Error!",
     success: "Success!",
   },
+  a11y: {
+    back: "Back",
+    filters: "Filters",
+  },
   select_date: "Select date",
   cancel: "Cancel",
   ok: "Ok",

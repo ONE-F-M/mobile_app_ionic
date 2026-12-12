@@ -11,6 +11,16 @@ export default {
   select_leave_type: "Select Leave Type",
   select_reliever: "Select Reliever",
   enter_reason: "Enter reason here",
+  state: {
+    pending: "Pending",
+    draft: "Draft",
+    pending_reliever: "Pending Reliever",
+    pending_approver: "Pending Approver",
+    new_dates_proposed: "New Dates Proposed",
+    respond_new_dates: "New dates were proposed. Please respond.",
+    pending_hr: "Pending HR",
+    pending_confirmation: "Pending Confirmation",
+  },
   card: {
     type: {
       sick_leave: "Sick leave",
