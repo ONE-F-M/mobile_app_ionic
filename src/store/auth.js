@@ -13,9 +13,15 @@ export const useAuthStore = defineStore("auth", {
       passwordToken: null,
       verificationMethod: null,
       fcmToken: null,
+      lastEmployeeId: null,
     };
   },
-  persist: { storage: authStorage },
+  // The last ID lives under its own key: logout wipes the "auth" key, and the
+  // ID has to survive that so the Employee ID screen can prefill it.
+  persist: [
+    { storage: authStorage, omit: ["lastEmployeeId"] },
+    { key: "lastEmployeeId", storage: authStorage, pick: ["lastEmployeeId"] },
+  ],
   actions: {
     setUserName(userName) {
       this.userName = userName;
@@ -47,6 +53,14 @@ export const useAuthStore = defineStore("auth", {
 
     setVerificationMethod(method) {
       this.verificationMethod = method;
+    },
+
+    setLastEmployeeId(id) {
+      this.lastEmployeeId = id;
+    },
+
+    clearLastEmployeeId() {
+      this.lastEmployeeId = null;
     },
 
     setPasswordCode(code) {

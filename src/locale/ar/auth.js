@@ -33,6 +33,7 @@ export default {
     continue: "يكمل",
     show_password: "إظهار كلمة المرور",
     hide_password: "إخفاء كلمة المرور",
+    use_different_id: "استخدام معرّف آخر",
   },
   otp_method: {
     email: "بريد الالكتروني",

@@ -8,6 +8,7 @@ import {
   IonText,
   useIonRouter,
   onIonViewDidLeave,
+  onIonViewWillEnter,
   createAnimation,
 } from "@ionic/vue";
 import { ref, computed } from "vue";
@@ -64,13 +65,25 @@ const nextStep = async () => {
   }
 };
 
+const hasLastId = computed(() => !!authStore.lastEmployeeId);
+
+const useDifferentId = () => {
+  employeeId.value = "";
+  authStore.clearLastEmployeeId();
+};
+
 const prevStep = () => {
   router.push("/app/select-language");
 };
 
+// Also covers the session-expired redirect: it lands here like a logout does.
+onIonViewWillEnter(() => {
+  if (authStore.lastEmployeeId) employeeId.value = authStore.lastEmployeeId;
+});
+
 onIonViewDidLeave(() => {
   isLoading.value = false;
-  employeeId.value = "";
+  if (!authStore.lastEmployeeId) employeeId.value = "";
 });
 </script>
 
@@ -82,6 +95,7 @@ onIonViewDidLeave(() => {
           $t("login.employeeId")
         }}</Header>
 
+        <div class="employee-id-field">
         <InputBox
           :subtitle="$t('auth.label.enterYour')"
           :title="$t('auth.field.employeeId')"
@@ -102,6 +116,16 @@ onIonViewDidLeave(() => {
             :error-text="$t('auth.invalid.id')"
           />
         </InputBox>
+
+        <ion-button
+          v-if="hasLastId"
+          class="use-different-id ion-text-wrap"
+          fill="clear"
+          @click="useDifferentId"
+        >
+          {{ $t("auth.action.use_different_id") }}
+        </ion-button>
+        </div>
 
         <ion-row class="ion-justify-content-end">
           <ion-button
@@ -125,6 +149,22 @@ onIonViewDidLeave(() => {
 </template>
 
 <style lang="scss" scoped>
+.employee-id-field {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.use-different-id {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 8px 0 0;
+  --padding-start: 0;
+  --padding-end: 0;
+  white-space: normal;
+  text-align: start;
+}
+
 .login-header-wrapper {
   ion-button {
     --padding-start: 0;

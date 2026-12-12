@@ -104,7 +104,7 @@ describe("ProfilePage.vue logout confirm", () => {
 
     expect(unregister).toHaveBeenCalledTimes(1);
     expect(logout).toHaveBeenCalledTimes(1);
-    expect(router.navigate).toHaveBeenCalledWith("/app/select-language", "root");
+    expect(router.navigate).toHaveBeenCalledWith("/app/employee-id", "root");
   });
 });
 

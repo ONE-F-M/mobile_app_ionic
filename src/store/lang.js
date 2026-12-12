@@ -1,5 +1,6 @@
 import { defineStore } from "pinia";
 import { loadLocaleFonts } from "@/utils/localeFonts.js";
+import { authStorage } from "@/utils/authStorage";
 
 export const useLangStore = defineStore("lang", {
   state: () => {
@@ -8,7 +9,7 @@ export const useLangStore = defineStore("lang", {
       rtl: false,
     };
   },
-  persist: true,
+  persist: { storage: authStorage },
   actions: {
     setLang(lang) {
       this.lang = lang;

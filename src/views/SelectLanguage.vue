@@ -103,7 +103,6 @@ const onEnd = () => {
 };
 
 onIonViewWillEnter(() => {
-  langStore.resetLang()
   loadLocaleFonts(["en", "ar"]);
 });
 

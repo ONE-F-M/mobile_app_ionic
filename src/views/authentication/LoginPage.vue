@@ -72,6 +72,7 @@ const login = async () => {
     userStore.setShiftWorking(data.data.shift_working);
     
     authStore.setEmployeeIdentificator(data.data.name);
+    authStore.setLastEmployeeId(employeeId.value);
     
     userStore.prefetchCheckins(data.data.employee_id);
     userStore.prefetchLeaves(data.data.employee_id);
