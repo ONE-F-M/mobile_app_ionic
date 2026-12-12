@@ -49,6 +49,40 @@ import "./theme/global.scss";
 // http.service is imported before the router exists, so hand it over here.
 setRouter(router);
 
+// A page opened before a deploy asks for screen files that no longer exist.
+// Reload once (never in a loop) so the user gets the new build.
+const CHUNK_LOAD_ERROR =
+  /Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module|Unable to preload CSS/i;
+const CHUNK_RELOAD_KEY = "onefm-chunk-reload-at";
+const CHUNK_RELOAD_WINDOW_MS = 10000;
+
+const isChunkLoadError = (error) => CHUNK_LOAD_ERROR.test(String((error && error.message) || error || ""));
+
+const reloadOnce = (url) => {
+  let last = 0;
+  try {
+    last = Number(sessionStorage.getItem(CHUNK_RELOAD_KEY)) || 0;
+  } catch (e) {
+    // sessionStorage unavailable: fall through and reload once per call.
+  }
+  if (Date.now() - last < CHUNK_RELOAD_WINDOW_MS) return;
+  try {
+    sessionStorage.setItem(CHUNK_RELOAD_KEY, String(Date.now()));
+  } catch (e) {
+    // ignore
+  }
+  window.location.assign(url);
+};
+
+router.onError((error, to) => {
+  if (isChunkLoadError(error)) reloadOnce(router.resolve(to).href);
+});
+
+window.addEventListener("vite:preloadError", (event) => {
+  // setTimeout 0 lets the router handler run first for screen changes.
+  if (isChunkLoadError(event.payload)) setTimeout(() => reloadOnce(window.location.href), 0);
+});
+
 /* Plugins CSS styles */
 // REMOVED: v-calendar/style.css — now imported locally in Datepicker.vue
 const app = createApp(App);
