@@ -22,6 +22,8 @@ vi.mock("@ionic/vue", () => {
     IonCol: stub("IonCol"),
     IonRow: stub("IonRow"),
     IonSkeletonText: stub("IonSkeletonText"),
+    IonRefresher: stub("IonRefresher"),
+    IonRefresherContent: stub("IonRefresherContent"),
     useIonRouter: () => ({ back: vi.fn(), push: vi.fn(), replace: routerReplace }),
     onIonViewWillEnter: (handler) => {
       viewWillEnter.handler = handler;
