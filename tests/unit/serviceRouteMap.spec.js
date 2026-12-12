@@ -21,6 +21,11 @@ describe("serviceRouteMap", () => {
     expect(getServiceRoute("Penalty Issuance")).toBe("/app/penalty-issuance/new");
   });
 
+  it("returns /app/shift-request for the Shift Request service", () => {
+    expect(getServiceRoute("Shift Request")).toBe("/app/shift-request");
+    expect(REGISTERED_SERVICE_ROUTES).toContain("/app/shift-request");
+  });
+
   it("returns null for services whose route is not registered", () => {
     expect(getServiceRoute("Pay Slips")).toBeNull();
     expect(getServiceRoute("Advances")).toBeNull();

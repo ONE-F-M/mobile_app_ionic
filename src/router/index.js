@@ -129,6 +129,24 @@ const routes = [
     meta: { requiresAuth: true },
   },
 
+  // Shift Request Flow
+  {
+    name: "shift-request-list",
+    path: "/app/shift-request",
+    component: () => import("@/views/shifts/ShiftRequestListPage.vue"),
+    meta: { requiresAuth: true },
+  },
+  {
+    path: "/app/shift-request/new",
+    component: () => import("@/views/shifts/ShiftRequestCreatePage.vue"),
+    meta: { requiresAuth: true },
+  },
+  {
+    path: "/app/shift-request/:id",
+    component: () => import("@/views/shifts/ShiftRequestDetailsPage.vue"),
+    meta: { requiresAuth: true },
+  },
+
   // Shift Permission Flow
   {
     name: "shift-permission-list",
