@@ -28,6 +28,10 @@ describe("scrub", () => {
     expect(message).toBe(`failed with Bearer ${F} and payload ${F}`);
   });
 
+  test("keeps the user id the app sets, and nothing else about the user", () => {
+    expect(scrub({ user: { id: "HR-EMP-02930" } })).toEqual({ user: { id: "HR-EMP-02930" } });
+  });
+
   test("keeps ordinary text, numbers and arrays", () => {
     expect(scrub({ message: "Check-in failed", count: 3, tags: ["ios", "staging"] })).toEqual({
       message: "Check-in failed",

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 
 const init = vi.fn();
 const setTag = vi.fn();
-vi.mock("@sentry/capacitor", () => ({ init: (...a) => init(...a), setTag: (...a) => setTag(...a) }));
+vi.mock("@sentry/capacitor", () => ({ init: (...a) => init(...a), setTag: (...a) => setTag(...a), setUser: vi.fn() }));
 vi.mock("@sentry/vue", () => ({ init: "vue-init" }));
 
 const load = async () => (await import("@/plugins/sentry.js")).initSentry;
@@ -13,6 +13,15 @@ describe("initSentry", () => {
     init.mockClear();
     setTag.mockClear();
     vi.unstubAllEnvs();
+    // vitest runs with DEV true; the tests below act as a production build.
+    vi.stubEnv("DEV", "");
+  });
+
+  test("does nothing under yarn dev, even with a DSN", async () => {
+    vi.stubEnv("VITE_SENTRY_DSN", "https://key@o1.ingest.de.sentry.io/2");
+    vi.stubEnv("DEV", "true");
+    (await load())({});
+    expect(init).not.toHaveBeenCalled();
   });
 
   test("does nothing without a DSN", async () => {
@@ -28,11 +37,12 @@ describe("initSentry", () => {
     const [options, vueInit] = init.mock.calls[0];
     expect(vueInit).toBe("vue-init");
     expect(options.app).toBe(app);
-    expect(options.release).toBe(`one-fm-mobile@${__APP_VERSION__}`);
+    expect(options.release).toBe(__SENTRY_RELEASE__);
+    expect(__SENTRY_RELEASE__).toMatch(new RegExp(`^one-fm-mobile@${__APP_VERSION__.replace(/\./g, "\\.")}\\+[\\w-]+$`));
     expect(options.environment).toBe(import.meta.env.MODE);
     expect(options.sendDefaultPii).toBe(false);
     const sent = options.beforeSend({ user: { id: "x" }, request: { url: "/r?employee_id=E1" } });
-    expect(sent.user).toBeUndefined();
+    expect(sent.user).toEqual({ id: "x" });
     expect(sent.request.url).toBe("/r?employee_id=[Filtered]");
     expect(options.beforeBreadcrumb({ message: "Bearer abc" }).message).toBe("Bearer [Filtered]");
   });
