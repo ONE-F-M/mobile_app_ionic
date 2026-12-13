@@ -207,7 +207,7 @@ const getSiteLocation = async () => {
     }
 
     if (enrollmentData?.enrolled === false) {
-      showErrorToast(`You have not enrolled your face. Please enroll.`);
+      showErrorToast(t("utils.toast.face_not_enrolled"));
       router.push("/app/enrollment");
       return false;
     }
@@ -271,9 +271,12 @@ const verifyCheckin = async () => {
     userStore.prefetchGeolocation(userStore.user?.employee_id);
     // await getSiteLocation();
 
-    const type = logType.value === "OUT" ? "checkout" : "checkin";
+    const type =
+      logType.value === "OUT"
+        ? t("utils.toast.type_checkout")
+        : t("utils.toast.type_checkin");
 
-    showSuccessToast(`You have ${type} successfully`);
+    showSuccessToast(t("utils.toast.check_success", { type }));
 
     router.push("/app/dashboard");
   } catch (error) {

@@ -12,6 +12,7 @@ import {
 } from "@ionic/vue";
 import { ref, watch } from "vue";
 import { useRouter } from "vue-router";
+import { useI18n } from "vue-i18n";
 
 import auth from "@/api/authentication";
 import { useUserStore } from "@/store/user";
@@ -29,6 +30,7 @@ const authStore = useAuthStore();
 const { employeeId, userName } = storeToRefs(authStore);
 const router = useIonRouter();
 const vueRouter = useRouter();
+const { t } = useI18n();
 
 const isLoading = ref(false);
 const isIncorrectPassword = ref(false);
@@ -110,7 +112,7 @@ const login = async () => {
     // never succeed. Say what is really wrong instead.
     if (errorCode === "ACCOUNT_DISABLED") {
       const toast = await toastController.create({
-        message: error.data?.error || 'Your account has been deactivated. Please contact the IT Helpdesk.',
+        message: error.data?.error || t("utils.toast.account_disabled"),
         duration: 5000,
         color: 'danger',
         position: 'top'
@@ -121,7 +123,7 @@ const login = async () => {
     } else {
       // Show a toast for network/server errors
       const toast = await toastController.create({
-        message: 'Unable to connect to server. Please check your internet.',
+        message: t("utils.toast.connection_error"),
         duration: 3000,
         color: 'danger',
         position: 'top'
