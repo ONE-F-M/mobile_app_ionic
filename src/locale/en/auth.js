@@ -22,6 +22,11 @@ export default {
     id: "Incorrect ID",
     password: "Incorrect Password",
     password_mismatch: "Password validation error",
+    weak_password: "This password is too weak. Please choose a stronger one",
+  },
+  hint: {
+    password_strength:
+      "Use at least 8 characters with a mix of letters, numbers and symbols",
   },
   placeholder: {
     id: "ID",
