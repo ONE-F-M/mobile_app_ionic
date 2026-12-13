@@ -33,6 +33,7 @@ const { t } = useI18n();
 const step = ref("password");
 const password = ref("");
 const isIncorrectPassword = ref(false);
+const weakPasswordMessage = ref("");
 const confirm_password = ref("");
 const showPassword = ref(false);
 const showConfirmPassword = ref(false);
@@ -118,6 +119,15 @@ const updatePassword = async () => {
 
     showSuccessToast(t("utils.toast.password_updated"));
   } catch (error) {
+    if (error?.data?.error_code === "WEAK_PASSWORD") {
+      // The server rejected the password and kept the reset token, so send the
+      // user back to pick a stronger one. No toast: the reason shows inline.
+      weakPasswordMessage.value =
+        error?.data?.data?.feedback?.warning || t("auth.invalid.weak_password");
+      step.value = "password";
+      confirm_password.value = "";
+      return;
+    }
     showErrorToast(error?.data?.message, error?.data?.error, error?.data?.status_code);
   } finally {
     isLoading.value = false;
@@ -131,7 +141,15 @@ onIonViewDidLeave(() => {
   showPassword.value = false;
   showConfirmPassword.value = false;
   isIncorrectPassword.value = false;
+  weakPasswordMessage.value = "";
 });
+
+watch(
+  () => password.value,
+  () => {
+    weakPasswordMessage.value = "";
+  },
+);
 
 watch(
   () => confirm_password.value,
@@ -196,6 +214,17 @@ watch(
                   <Visibility aria-hidden="true" />
                 </ion-button>
               </ion-input>
+              <p
+                v-if="weakPasswordMessage"
+                class="password-message password-error"
+                role="alert"
+                data-test="weak-password-error"
+              >
+                {{ weakPasswordMessage }}
+              </p>
+              <p class="password-message password-hint" data-test="password-hint">
+                {{ $t("auth.hint.password_strength") }}
+              </p>
             </InputBox>
           </template>
 
@@ -278,6 +307,20 @@ watch(
 .password-toggle svg {
   width: 24px;
   height: auto;
+}
+.password-message {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.4;
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.password-error {
+  color: var(--ion-color-danger);
+}
+.password-hint {
+  color: var(--ion-color-medium);
 }
 .step-indicator {
   margin-bottom: 40px;
