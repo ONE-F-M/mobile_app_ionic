@@ -100,11 +100,14 @@ const fetchLeave = async () => {
   }
 };
 
-const fetchProfDocument = async () => {
+const fetchProfDocument = async (leaveId) => {
+  const fileName = leaveDetails.value.proof_documents?.[0]?.file_name;
+  if (!fileName || !leaveId) return;
+
   try {
     const { data } = await leave.profDocument({
-      file_name: leaveDetails.value.proof_documents?.[0]?.file_name,
-      docname: route.params.id,
+      file_name: fileName,
+      docname: leaveId,
       doctype: "Leave Application",
     });
 
@@ -154,8 +157,9 @@ const acceptLeave = async () => {
 };
 
 onIonViewWillEnter(async () => {
+  const leaveId = route.params.id;
   await fetchLeave();
-  await fetchProfDocument();
+  await fetchProfDocument(leaveId);
 });
 </script>
 
