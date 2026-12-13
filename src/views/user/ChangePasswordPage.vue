@@ -42,14 +42,7 @@ const clearErrors = () => {
   confirmError.value = "";
 };
 
-// The server names the failure in the error body; look for the code anywhere in it.
-const hasCode = (error, code) => {
-  try {
-    return JSON.stringify(error?.data ?? "").includes(code);
-  } catch {
-    return false;
-  }
-};
+const hasCode = (error, code) => error?.data?.error_code === code;
 
 const goBack = () => {
   router.back();
@@ -90,8 +83,7 @@ const save = async () => {
     return;
   }
 
-  // The server revoked every token for this user, including this phone's, so sign in
-  // again with the new password to get fresh ones.
+  // The server revoked every token for this user, so sign in again for fresh ones.
   try {
     const { data } = await auth.userLogin({
       employee_id: userStore.user?.employee_id,

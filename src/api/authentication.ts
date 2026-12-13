@@ -58,8 +58,7 @@ export const verifyOtp = async (data: ForgotPasswordParams) =>
 export const updatePassword = async (data: UpdatePasswordParams) =>
   await httpService.post("v1.authentication.change_password", { data });
 
-// Signed-in change of the session user's own password. Not a guest endpoint, so the
-// bearer token is sent and an expired access token is refreshed by http.service.
+// Not a guest endpoint: the bearer token is sent and refreshed by http.service.
 export const updateOwnPassword = async (data: UpdateOwnPasswordParams) =>
   await httpService.post("v1.authentication.update_own_password", { data });
 

@@ -95,7 +95,12 @@ describe("ChangePasswordPage.vue", () => {
   test("WRONG_CURRENT_PASSWORD shows under the current password field and keeps the values", async () => {
     auth.updateOwnPassword.mockRejectedValue({
       status: 400,
-      data: { message: "WRONG_CURRENT_PASSWORD", status_code: 400 },
+      data: {
+        message: "Wrong Password",
+        status_code: 400,
+        error: "Your current password is incorrect.",
+        error_code: "WRONG_CURRENT_PASSWORD",
+      },
     });
 
     const wrapper = mountPage();
