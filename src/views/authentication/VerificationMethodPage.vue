@@ -19,8 +19,10 @@ import { useAuthStore } from "@/store/auth.js";
 import auth from "@/api/authentication";
 import { storeToRefs } from "pinia";
 import { useCustomToast } from "@/composable/toast.js";
+import { useI18n } from "vue-i18n";
 
 const { showSuccessToast, showErrorToast } = useCustomToast();
+const { t } = useI18n();
 const authStore = useAuthStore();
 const { employeeId, userName, isRegistered } = storeToRefs(authStore);
 const router = useIonRouter();
@@ -54,7 +56,7 @@ const requestCode = async () => {
 
     authStore.setTempId(data.data.temp_id);
     authStore.setVerificationMethod(otpMethod.value);
-    showSuccessToast("Verification code sent successfully");
+    showSuccessToast(t("utils.toast.code_sent"));
 
     router.push("/app/register/verify-code");
   } catch (error) {

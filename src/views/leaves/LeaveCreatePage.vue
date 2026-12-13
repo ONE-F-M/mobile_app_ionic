@@ -96,7 +96,7 @@ const fetchReliever = async () => {
         }));
       }
   } catch (error) {
-    showErrorToast(`${error.data.status_code} ${error.data.message} ${error.data.error}`);
+    showErrorToast(error?.data?.message, error?.data?.error, error?.data?.status_code);
   }
 };
 
@@ -199,7 +199,7 @@ const onFileUpload = async (event) => {
     fileInput.value.value = null;
   } catch (e) {
     console.error(e);
-    showErrorToast("Failed to upload a file");
+    showErrorToast(t("utils.toast.upload_failed"));
   }
 };
 
@@ -312,7 +312,7 @@ const onSubmit = async () => {
   isLoading.value = true;
 
   if (leaveBalance.value.remaining_leaves - selectedDateDifference.value < 0) {
-    return showErrorToast("You don't have enough leaves to apply");
+    return showErrorToast(t("utils.toast.not_enough_leaves"));
   }
 
   try {

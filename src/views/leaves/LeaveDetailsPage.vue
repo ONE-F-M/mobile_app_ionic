@@ -15,6 +15,7 @@ import { computed, ref } from "vue";
 import { useUserStore } from "@/store/user";
 import leave from "@/api/leave";
 import { useCustomToast } from "@/composable/toast";
+import { useI18n } from "vue-i18n";
 import useDateHelper from "@/composable/useDateHelper";
 import dayjs from "dayjs";
 import { Capacitor } from "@capacitor/core";
@@ -32,6 +33,7 @@ const { showErrorToast } = useCustomToast();
 const route = useRoute();
 
 const { showSuccessToast } = useCustomToast();
+const { t } = useI18n();
 
 const showAcceptModal = ref(false);
 const showRejectModal = ref(false);
@@ -76,9 +78,9 @@ const writeProofFile = async () => {
         link.download = proofDocumentName.value;
         link.click();
 
-        showSuccessToast("The file has been downloaded on the web.");
+        showSuccessToast(t("utils.toast.file_downloaded"));
     } else {
-        showErrorToast("No content available for download.");
+        showErrorToast(t("utils.toast.no_download_content"));
     }
   }
 
@@ -123,7 +125,7 @@ const rejectLeave = async () => {
     router.push({
       name: "leaves-list",
     });
-    showSuccessToast("Leave rejected successfully");
+    showSuccessToast(t("utils.toast.leave_rejected"));
   } catch (error) {
     showErrorToast(error?.data?.message, error?.data?.error, error?.data?.status_code);
   } finally {
@@ -143,7 +145,7 @@ const acceptLeave = async () => {
     router.push({
       name: "leaves-list",
     });
-    showSuccessToast("Leave accepted successfully");
+    showSuccessToast(t("utils.toast.leave_approved"));
   } catch (error) {
     showErrorToast(error?.data?.message, error?.data?.error, error?.data?.status_code);
   } finally {

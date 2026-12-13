@@ -8,6 +8,7 @@ import StepIndicator from "@/components/auth/StepIndicator.vue";
 import auth from "@/api/authentication";
 import { useAuthStore } from "@/store/auth.js";
 import { useCustomToast } from "@/composable/toast.js";
+import { useI18n } from "vue-i18n";
 import {
   onIonViewDidLeave,
   IonPage,
@@ -23,6 +24,7 @@ const authStore = useAuthStore();
 const { employeeId, tempId, verificationMethod, isRegistered } =
   storeToRefs(authStore);
 const { showSuccessToast, showErrorToast } = useCustomToast();
+const { t } = useI18n();
 const router = useIonRouter();
 
 let interval = null;
@@ -85,7 +87,7 @@ const resendCode = async () => {
     }
 
     authStore.setUserId(data.data.temp_id);
-    showSuccessToast("Verification code sent successfully");
+    showSuccessToast(t("utils.toast.code_sent"));
 
     initSecondsCounter();
   } catch (error) {
@@ -109,7 +111,7 @@ const verifyCode = async () => {
     });
 
     authStore.setPasswordCode(data.data.password_token);
-    showSuccessToast("Verification successfully");
+    showSuccessToast(t("utils.toast.verification_success"));
     router.push("/app/register/set-password");
   } catch (error) {
     console.error("OTP verification failed:", error);

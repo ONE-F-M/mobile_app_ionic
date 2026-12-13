@@ -34,6 +34,7 @@ vi.mock("vue-router", () => ({
     resolve: (path) => ({ matched: KNOWN.includes(path) ? [{}] : [], fullPath: path }),
   }),
 }));
+vi.mock("vue-i18n", () => ({ useI18n: () => ({ t: (key) => key }) }));
 vi.mock("@/api/authentication", () => ({ default: { userLogin: vi.fn() } }));
 vi.mock("@/composable/usePushRegistration", () => ({ usePushRegistration: () => ({ register: vi.fn() }) }));
 vi.mock("@/store/user", () => ({

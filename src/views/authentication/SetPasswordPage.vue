@@ -116,7 +116,7 @@ const updatePassword = async () => {
       router.push("/app/enrollment");
     }
 
-    showSuccessToast("Password update successfully");
+    showSuccessToast(t("utils.toast.password_updated"));
   } catch (error) {
     showErrorToast(error?.data?.message, error?.data?.error, error?.data?.status_code);
   } finally {
