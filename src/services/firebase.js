@@ -43,28 +43,26 @@ export async function initializeFirebase() {
     if (!onMessageAttached) {
       onMessageAttached = true;
       try {
-          onMessage(messaging, (payload) => {
-            
-            const notificationTitle = payload?.notification?.title || "Notification";
-            const notificationOptions = {
-              body: payload?.notification?.body || "",
-              icon: payload?.notification?.icon || "../../public/logo.png",
-            };
-  
-            if (Notification.permission === "granted") {
-              const notification = new Notification(notificationTitle, notificationOptions);
-              notification.onclick = async (event) => {
-                event.preventDefault();
-                const url = payload?.data?.url;
-                if (!url) return;
-                const [{ default: router }, { toRouterPath }] = await Promise.all([
-                  import("@/router"),
-                  import("@/utils/notificationUrl"),
-                ]);
-                window.focus();
-                notification.close();
-                router.push(toRouterPath(router, url));
-              };
+          onMessage(messaging, async (payload) => {
+            // Show through the service worker: `new Notification()` is an illegal
+            // constructor on Chrome for Android. Taps are handled by the
+            // notificationclick listener in public/firebase-messaging-sw.js.
+            try {
+              if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
+              if (!("serviceWorker" in navigator)) return;
+
+              const registration = await navigator.serviceWorker.getRegistration(
+                "/firebase-cloud-messaging-push-scope"
+              );
+              if (!registration) return;
+
+              await registration.showNotification(payload?.notification?.title || "Notification", {
+                body: payload?.notification?.body || "",
+                icon: payload?.notification?.icon || "/logo.png",
+                data: { url: payload?.data?.url },
+              });
+            } catch (error) {
+              console.error("Error showing foreground notification:", error);
             }
           });
       } catch (error) {
