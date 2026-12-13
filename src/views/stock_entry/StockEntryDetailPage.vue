@@ -26,7 +26,7 @@ import {
 } from "@ionic/vue";
 import { useI18n } from "vue-i18n";
 import dayjs from "dayjs";
-import LeavesHeader from "@/components/leaves/Header.vue";
+import LeavesHeader from "@/components/common/PageHeader.vue";
 import stockEntryApi from "@/api/stock_entry";
 import { useStockEntryStore } from "@/store/stock_entry";
 import { useLangStore } from "@/store/lang.js";
