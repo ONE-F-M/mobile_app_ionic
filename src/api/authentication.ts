@@ -18,6 +18,11 @@ type UpdatePasswordParams = {
   new_password: string;
 };
 
+type UpdateOwnPasswordParams = {
+  current_password: string;
+  new_password: string;
+};
+
 type UserNameParams = Omit<UserLoginParams, "password">;
 
 export const userLogin = async (payload: UserLoginParams) => {
@@ -53,8 +58,13 @@ export const verifyOtp = async (data: ForgotPasswordParams) =>
 export const updatePassword = async (data: UpdatePasswordParams) =>
   await httpService.post("v1.authentication.change_password", { data });
 
+// Not a guest endpoint: the bearer token is sent and refreshed by http.service.
+export const updateOwnPassword = async (data: UpdateOwnPasswordParams) =>
+  await httpService.post("v1.authentication.update_own_password", { data });
+
 export default {
   userLogin,
+  updateOwnPassword,
   refreshToken,
   getUserEnrollment,
   getUserFaceEnrollment,
