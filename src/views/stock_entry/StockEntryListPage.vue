@@ -13,7 +13,7 @@ import {
   useIonRouter,
   onIonViewWillEnter,
 } from "@ionic/vue";
-import LeavesHeader from "@/components/leaves/Header.vue";
+import LeavesHeader from "@/components/common/PageHeader.vue";
 import { ref, computed, shallowRef } from "vue";
 import { useStockEntryStore } from "@/store/stock_entry";
 import { useCustomToast } from "@/composable/toast.js";
