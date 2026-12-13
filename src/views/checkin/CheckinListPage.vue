@@ -48,10 +48,12 @@ const availableShifts = computed(() =>
   currentShifts.value.filter((shift) => !shift?.is_completed)
 );
 
-const dateRange = ref({
+const defaultRange = () => ({
   start: dayjs().subtract(1, 'month').toDate(),
   end: new Date(),
 });
+
+const dateRange = ref(defaultRange());
 
 // OPTIMIZATION: Incremental rendering — only show 30 items initially,
 // then load more on demand. Avoids rendering 500+ DOM nodes on first paint.
@@ -81,6 +83,10 @@ const getErrorMessage = (error) => {
 const fetchCheckinList = async (defaults = {}) => {
   const { isInitial, ...requestParams } = defaults;
   const isInitialLoad = isInitial;
+
+  if (!dateRange.value?.start || !dateRange.value?.end) {
+    dateRange.value = defaultRange();
+  }
 
   const fromDate = dayjs(dateRange.value.start).format("YYYY-MM-DD");
   const toDate = dayjs(dateRange.value.end).format("YYYY-MM-DD");
@@ -181,8 +187,7 @@ const refreshLocationAndShifts = async () => {
 // --- Lifecycle ---
 
 onIonViewWillEnter(() => {
-  dateRange.value.start = dayjs().subtract(1, 'month').toDate();
-  dateRange.value.end = new Date();
+  dateRange.value = defaultRange();
 
   fetchCheckinList({
     from_date: dayjs().subtract(1, 'month').format("YYYY-MM-DD"),
@@ -314,6 +319,7 @@ const handleRefresh = async (event) => {
         :lang="langStore.lang"
         :is-open="isOpenDatePicker"
         v-model="dateRange"
+        range
         @cancel="isOpenDatePicker = false"
         @ok="() => fetchCheckinList()"
       />

@@ -27,6 +27,10 @@ const props = defineProps({
     type: [Date, String],
     default: null,
   },
+  range: {
+    type: Boolean,
+    default: false,
+  },
 });
 const emit = defineEmits(["update:model-value", "cancel", "ok"]);
 
@@ -51,7 +55,11 @@ const selectedDate = computed({
             {{ $t("utils.select_date") }}
           </div>
           <ion-row class="ion-justify-content-between ion-align-items-center">
-            <h3 class="datepicker-card-header">
+            <h3 v-if="range" class="datepicker-card-header">
+              {{ formatDate(selectedDate?.start, "ddd, MMM D") }} -
+              {{ formatDate(selectedDate?.end, "ddd, MMM D") }}
+            </h3>
+            <h3 v-else class="datepicker-card-header">
               {{ formatDate(selectedDate, "ddd, MMM D") }}
             </h3>
             <!--                <ion-button class="ckeckin-datepicker-edit-button" fill="clear">-->
@@ -64,6 +72,8 @@ const selectedDate = computed({
           class="datepicker-range"
           :locale="lang"
           mode="date"
+          :is-range="range"
+          is-required
           :min-date="minDate"
           expanded
           title-position="left"
