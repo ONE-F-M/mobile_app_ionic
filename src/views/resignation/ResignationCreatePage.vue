@@ -382,9 +382,12 @@ onIonViewWillEnter(async () => {
   }
 
   clearForm();
-  if (userStore.user?.employee_id && userStore.token) {
+  // Capture before the first await: a 401 that cannot be refreshed logs the
+  // user out (userStore.user becomes null) while the request is in flight.
+  const employeeId = userStore.user?.employee_id;
+  if (employeeId && userStore.token) {
     await resignationStore.fetchActiveResignation();
-    await fetchSupervisor(userStore.user.employee_id);
+    await fetchSupervisor(employeeId);
   }
 });
 </script>
