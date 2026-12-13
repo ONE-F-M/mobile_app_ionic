@@ -94,7 +94,7 @@ const onRecorderProgress = (value) => {
 
 const video = ref(null);
 
-const { progress, start, finish, cleanup, reset } = useFaceRecorder({
+const { progress, start, finish, cleanup, reset, pausePreview } = useFaceRecorder({
   videoBitsPerSecond: 150000, // 150 kbps keeps check-in clips small
   duration: 5,
   onProgress: onRecorderProgress,
@@ -113,7 +113,7 @@ const saveVideo = async () => {
   verifyVideoMime.value = result.mimeType;
 
   isLoading.value = true;
-  video.value?.pause();
+  pausePreview();
 
   await verifyCheckin();
   // await getSiteLocation();
@@ -562,7 +562,7 @@ onDeactivated(cleanup);
 
     <ion-modal :is-open="isOpen" keep-contents-mounted>
       <ion-content class="video-verify">
-        <video class="video-verify-video-play" autoplay playsinline ref="video"></video>
+        <video class="video-verify-video-play" autoplay muted playsinline ref="video"></video>
 
         <IconScan class="video-verify-icon-scan" />
 
