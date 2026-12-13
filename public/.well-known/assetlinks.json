@@ -8,8 +8,8 @@
       "namespace": "android_app",
       "package_name": "com.onefacilitiesmanagement.android.app",
       "sha256_cert_fingerprints": [
-        "PLAY_APP_SIGNING_KEY_SHA256",
-        "UPLOAD_KEY_SHA256"
+        "31:31:82:2F:9D:27:E8:FF:B1:06:E7:4A:5F:B3:22:B6:FA:57:BE:75:F4:9C:19:30:90:BC:00:64:BC:E6:92:E9",
+        "6C:03:29:94:87:DD:61:E3:59:26:50:D1:D1:0D:CD:DC:F9:FE:20:A9:5F:5E:07:38:D3:A9:47:CC:9A:89:EA:52"
       ]
     }
   }
