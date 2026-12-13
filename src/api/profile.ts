@@ -5,10 +5,18 @@ const getUserProfile = async (payload: { employee_id: string }) =>
     params: payload,
   });
 
-const getNotifications = async (payload: { employee_id: string }) =>
+const getNotificationList = async (payload: { start: number; page_length: number }) =>
   await httpService.get(`v1.notification.get_notification_list`, {
     params: payload,
   });
+
+const markNotificationRead = async (name: string) =>
+  await httpService.post(`v1.notification.mark_notification_read`, {
+    data: { name },
+  });
+
+const getUnreadNotificationCount = async () =>
+  await httpService.get(`v1.notification.get_unread_notification_count`);
 
 interface NotificationDeviceId {
   employee_id: string;
@@ -53,7 +61,9 @@ const updateProfileImage = async (payload: {
 
 export default {
   getUserProfile,
-  getNotifications,
+  getNotificationList,
+  markNotificationRead,
+  getUnreadNotificationCount,
   updateProfileImage,
   setDeviceIdNotifications,
   pushNotification,

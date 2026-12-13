@@ -1,5 +1,7 @@
 <script setup>
+import { onMounted } from "vue";
 import {
+  IonBadge,
   IonContent,
   IonIcon,
   IonPage,
@@ -14,12 +16,16 @@ import {
   notificationsOutline,
   personOutline,
 } from "ionicons/icons";
+import { refreshUnreadCount, unreadCount } from "@/composable/useUnreadNotifications";
+
+// Count on app open, then again every time the user changes tab.
+onMounted(refreshUnreadCount);
 </script>
 
 <template>
   <ion-page>
     <ion-content class="ion-padding">
-      <ion-tabs>
+      <ion-tabs @ionTabsDidChange="refreshUnreadCount">
         <ion-router-outlet />
         <ion-tab-bar class="navigation-tabs" slot="bottom">
           <ion-tab-button tab="home" href="/app/dashboard">
@@ -33,6 +39,9 @@ import {
           <ion-tab-button tab="notification" href="/app/notification">
             <ion-icon :icon="notificationsOutline" />
             {{ $t("user.notification.title") }}
+            <ion-badge v-if="unreadCount > 0" color="danger" class="notification-badge">{{
+              unreadCount > 99 ? "99+" : unreadCount
+            }}</ion-badge>
           </ion-tab-button>
           <ion-tab-button tab="profile" href="/app/profile">
             <ion-icon :icon="personOutline" />
