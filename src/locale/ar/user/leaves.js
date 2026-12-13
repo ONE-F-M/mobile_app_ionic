@@ -79,4 +79,10 @@ export default {
     save_leaves_application: "حفظ طلب الإجازة",
     resumption_date: "تاريخ العودة للعمل"
   },
+  cancel_leave: {
+    title: "إلغاء الإجازة",
+    reason: "سبب الإلغاء",
+    reason_too_short: "يرجى كتابة سبب يزيد عن 10 أحرف.",
+  },
+  balance_title: "رصيد الإجازات",
 };
