@@ -94,6 +94,13 @@ const routes = [
     ],
   },
 
+  {
+    path: "/app/profile/change-password",
+    name: "change-password",
+    component: () => import("@/views/user/ChangePasswordPage.vue"),
+    meta: { requiresAuth: true },
+  },
+
   // Requisition Flow
   {
     path: "/app/request-for-material/new",

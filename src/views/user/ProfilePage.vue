@@ -141,6 +141,10 @@ const onSetImageClick = async (event) => {
   }
 };
 
+const openChangePassword = () => {
+  router.push("/app/profile/change-password");
+};
+
 const changeLanguage = (lang) => {
   langStore.setLang(lang);
   window.location.reload();
@@ -335,6 +339,15 @@ onIonViewWillEnter(async () => {
                 </ion-select-option>
               </ion-select>
             </div>
+
+            <button
+              type="button"
+              class="change-password-row body-large text-dark-tint"
+              @click="openChangePassword"
+            >
+              <span>{{ $t("user.profile.change_password.row") }}</span>
+              <ion-icon class="row-chevron" :icon="chevronForwardOutline" />
+            </button>
           </div>
         </div>
 
@@ -562,6 +575,28 @@ onIonViewWillEnter(async () => {
     &::part(text) {
       display: none;
     }
+  }
+}
+
+.change-password-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 12px 0;
+  background: none;
+  border: 0;
+  font-family: "Roboto", sans-serif;
+  color: inherit;
+  text-align: start;
+
+  .row-chevron {
+    width: 17px;
+    height: 17px;
+  }
+
+  [dir="rtl"] & .row-chevron {
+    transform: rotate(180deg);
   }
 }
 
