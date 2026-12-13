@@ -6,6 +6,7 @@ import {
   IonSelect,
   IonSelectOption,
   IonButton,
+  IonToggle,
   createAnimation,
   IonModal,
   useIonRouter,
@@ -33,6 +34,8 @@ import { useFileAttachment } from "@/composable/useFileAttachment";
 import { useDebugMenu } from "@/composable/useDebugMenu";
 import { useConfirmAlert } from "@/composable/useConfirmAlert";
 import { resizeDataUrl } from "@/utils/resizeImage.js";
+import authApi from "@/api/authentication";
+import { getBiometricChoice, setBiometricChoice, strongBiometryAvailable } from "@/utils/biometricSession";
 
 const { pickPhoto } = useFileAttachment();
 const { showConfirm } = useConfirmAlert();
@@ -166,9 +169,28 @@ const logout = async () => {
     console.warn("Push unregistration failed:", error);
   }
 
+  try {
+    await authApi.logout();
+  } catch (error) {
+    console.error("Server sign-out failed:", error?.status);
+  }
+
   userStore.logout();
 
   router.navigate("/app/employee-id", "root");
+};
+
+const biometricAvailable = ref(false);
+const biometricOn = ref(false);
+
+const loadBiometricState = async () => {
+  biometricAvailable.value = await strongBiometryAvailable();
+  biometricOn.value = (await getBiometricChoice()) === "on";
+};
+
+const toggleBiometrics = async (event) => {
+  await setBiometricChoice(event.detail.checked ? "on" : "off");
+  biometricOn.value = event.detail.checked;
 };
 
 const getUserDetails = async () => {
@@ -194,6 +216,7 @@ const getUserDetails = async () => {
 };
 
 onIonViewWillEnter(async () => {
+  loadBiometricState();
   await getUserDetails();
 });
 
@@ -348,6 +371,16 @@ onIonViewWillEnter(async () => {
               <span>{{ $t("user.profile.change_password.row") }}</span>
               <ion-icon class="row-chevron" :icon="chevronForwardOutline" />
             </button>
+
+            <ion-toggle
+              v-if="biometricAvailable"
+              class="biometric-row body-large text-dark-tint"
+              justify="space-between"
+              :checked="biometricOn"
+              @ion-change="toggleBiometrics"
+            >
+              {{ $t("user.profile.biometric") }}
+            </ion-toggle>
           </div>
         </div>
 
@@ -576,6 +609,11 @@ onIonViewWillEnter(async () => {
       display: none;
     }
   }
+}
+
+.biometric-row {
+  width: 100%;
+  padding: 12px 0;
 }
 
 .change-password-row {

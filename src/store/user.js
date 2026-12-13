@@ -7,6 +7,11 @@ import leave from "@/api/leave";
 import shifts from "@/api/shifts";
 import { useResignationStore } from "@/store/resignation.ts";
 import { hasDataUseConsent } from "@/composable/useDataUseConsent.js";
+import { isNative, saveRefreshToken } from "@/utils/biometricSession.js";
+
+// On a phone the tokens stay in memory; the refresh token lives in the Keychain or Keystore.
+const serializeUser = (state) =>
+  JSON.stringify(isNative ? { ...state, token: null, refreshToken: null } : state);
 
 export const useUserStore = defineStore("user", {
   state: () => {
@@ -43,7 +48,7 @@ export const useUserStore = defineStore("user", {
       lastGeolocationFetch: 0,
     };
   },
-  persist: { storage: authStorage },
+  persist: { storage: authStorage, serializer: { serialize: serializeUser, deserialize: JSON.parse } },
   getters: {
     isShiftWorking: (state) => !!(state.shiftWorking ?? state.user?.shift_working),
   },
@@ -71,6 +76,7 @@ export const useUserStore = defineStore("user", {
 
     setRefreshToken(refreshToken) {
       this.refreshToken = refreshToken;
+      saveRefreshToken(refreshToken).catch((err) => console.error("Could not store the refresh token:", err));
     },
 
     // 3. New Prefetch Action
@@ -232,6 +238,7 @@ export const useUserStore = defineStore("user", {
       this.user = null;
       this.token = null;
       this.refreshToken = null;
+      saveRefreshToken(null).catch((err) => console.error("Could not delete the refresh token:", err));
       this.isEndpointEnabled = null;
       this.nationality = null;
 

@@ -21,6 +21,8 @@ export const setTranslator = (t: (key: string) => string) => {
   appTranslator = t;
 };
 
+export const translate = (key: string) => appTranslator(key);
+
 // Shared in-flight refresh so concurrent 401s trigger only one token refresh.
 let refreshPromise: Promise<boolean> | null = null;
 

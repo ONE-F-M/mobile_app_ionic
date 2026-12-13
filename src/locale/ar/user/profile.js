@@ -16,6 +16,7 @@ export default {
     ok_text: "تأكيد",
   },
   settings: "الإعدادات",
+  biometric: "تسجيل الدخول ببصمة الوجه أو الإصبع",
   change_password: {
     row: "تغيير كلمة المرور",
     title: "تغيير كلمة المرور",

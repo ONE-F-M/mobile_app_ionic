@@ -24,6 +24,7 @@ import Visibility from "@/components/icon/Visibility.vue";
 import { usePushRegistration } from "@/composable/usePushRegistration";
 import { takePendingRedirect } from "@/middleware/loggedIn";
 import { toRouterPath } from "@/utils/notificationUrl";
+import { offerBiometrics } from "@/utils/biometricSession";
 
 const userStore = useUserStore();
 const authStore = useAuthStore();
@@ -92,6 +93,7 @@ const login = async () => {
     // 4. Background Tasks (Non-blocking)
     // We do NOT await this. We let it run while the router animates the next page.
     handleBackgroundTasks(data);
+    offerBiometrics().catch((err) => console.error("Biometric sign-in setup failed:", err));
 
     // Reset UI state
     password.value = "";
