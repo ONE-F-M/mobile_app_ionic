@@ -16,6 +16,7 @@ export default {
     ok_text: "Submit",
   },
   settings: "Settings",
+  biometric: "Sign in with Face ID or fingerprint",
   change_password: {
     row: "Change password",
     title: "Change password",

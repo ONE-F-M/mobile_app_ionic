@@ -8,6 +8,7 @@ import resignation from "./resignation";
 import consent from "./consent";
 import processa from "./processa";
 import penalty from "./penalty";
+import biometric from "./biometric";
 
 export default {
   home,
@@ -20,4 +21,5 @@ export default {
   consent,
   processa,
   penalty,
+  biometric,
 };
