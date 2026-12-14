@@ -43,7 +43,7 @@ export const useCustomToast = () => {
         errorMessage = getStatusMessage(statusCode);
 
         if (!errorMessage) {
-          errorMessage = "An unexpected error occurred. Please check your connection.";
+          errorMessage = t("utils.toast.unexpected");
         }
       }
     }

@@ -8,6 +8,7 @@ export default {
   },
   toast: {
     error: "Error!",
+    unexpected: "An unexpected error occurred. Please check your connection.",
     success: "Success!",
     connection_error: "Unable to connect to the server. Please check your internet connection.",
     account_disabled: "Your account has been deactivated. Please contact the IT Helpdesk.",
