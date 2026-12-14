@@ -69,6 +69,16 @@ describe("getLeaveStatusInfo", () => {
   });
 });
 
+describe("final and open states are translated", () => {
+  test.each(["Approved", "Rejected", "Cancelled", "Open"])("%s has a labelKey present in en and ar", (state) => {
+    const { labelKey } = getLeaveStatusInfo(state);
+    expect(labelKey).toBeTruthy();
+    expect(typeof en.state[labelKey]).toBe("string");
+    expect(typeof ar.state[labelKey]).toBe("string");
+    expect(ar.state[labelKey]).toMatch(/[\u0600-\u06FF]/);
+  });
+});
+
 describe("leaveStatusClass", () => {
   test("waiting states use the Pending colour, others keep their own", () => {
     for (const state of WAITING_STATES) {

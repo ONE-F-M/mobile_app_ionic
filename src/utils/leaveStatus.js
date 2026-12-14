@@ -10,7 +10,7 @@ export const LEAVE_ICON = {
 
 // workflow_state -> { icon, labelKey (under user.leaves.state), respondKey? }
 const STATE_INFO = {
-  [LEAVE_STATUS.OPEN]: { icon: LEAVE_ICON.OPEN },
+  [LEAVE_STATUS.OPEN]: { icon: LEAVE_ICON.OPEN, labelKey: "open" },
   [LEAVE_STATUS.PENDING]: { icon: LEAVE_ICON.PENDING, labelKey: "pending" },
   [LEAVE_STATUS.DRAFT]: { icon: LEAVE_ICON.PENDING, labelKey: "draft" },
   [LEAVE_STATUS.PENDING_RELIEVER]: { icon: LEAVE_ICON.PENDING, labelKey: "pending_reliever" },
@@ -22,9 +22,9 @@ const STATE_INFO = {
   },
   [LEAVE_STATUS.PENDING_HR]: { icon: LEAVE_ICON.PENDING, labelKey: "pending_hr" },
   [LEAVE_STATUS.PENDING_CONFIRMATION]: { icon: LEAVE_ICON.PENDING, labelKey: "pending_confirmation" },
-  [LEAVE_STATUS.APPROVED]: { icon: LEAVE_ICON.APPROVED },
-  [LEAVE_STATUS.REJECTED]: { icon: LEAVE_ICON.REJECTED },
-  [LEAVE_STATUS.CANCELLED]: { icon: LEAVE_ICON.CANCELLED },
+  [LEAVE_STATUS.APPROVED]: { icon: LEAVE_ICON.APPROVED, labelKey: "approved" },
+  [LEAVE_STATUS.REJECTED]: { icon: LEAVE_ICON.REJECTED, labelKey: "rejected" },
+  [LEAVE_STATUS.CANCELLED]: { icon: LEAVE_ICON.CANCELLED, labelKey: "cancelled" },
 };
 
 /**
