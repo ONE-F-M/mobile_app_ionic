@@ -1,11 +1,13 @@
 <script setup>
 import {
   IonButton,
+  IonCol,
   IonContent,
   IonModal,
   IonPage,
   IonRow,
   IonSpinner,
+  alertController,
   onIonViewWillEnter,
   useIonRouter,
 } from "@ionic/vue";
@@ -151,6 +153,44 @@ const acceptLeave = async () => {
   } finally {
     isLoading.value = false;
   }
+};
+
+const MIN_CANCEL_REASON = 11;
+const cancelLeave = async (reason) => {
+  try {
+    isLoading.value = true;
+    await leave.cancelLeave({ leave_id: route.params.id, reason });
+    userStore.prefetchLeaves(userStore.user?.employee_id);
+    showSuccessToast(t("utils.toast.leave_cancelled"));
+    router.push({ name: "leaves-list" });
+  } catch (error) {
+    showErrorToast(error?.data?.message, error?.data?.error, error?.data?.status_code);
+  } finally {
+    isLoading.value = false;
+  }
+};
+
+const openCancelDialog = async () => {
+  const alert = await alertController.create({
+    header: t("user.leaves.cancel_leave.title"),
+    cssClass: "bright-md3-alert",
+    backdropDismiss: false,
+    inputs: [{ name: "reason", type: "textarea", placeholder: t("user.leaves.cancel_leave.reason") }],
+    buttons: [
+      { text: t("utils.back"), role: "cancel" },
+      {
+        text: t("utils.confirm"),
+        handler: ({ reason }) => {
+          if ((reason || "").trim().length < MIN_CANCEL_REASON) {
+            showErrorToast(t("user.leaves.cancel_leave.reason_too_short"));
+            return false;
+          }
+          cancelLeave(reason.trim());
+        },
+      },
+    ],
+  });
+  await alert.present();
 };
 
 onIonViewWillEnter(async () => {
@@ -303,6 +343,27 @@ onIonViewWillEnter(async () => {
               @click="showAcceptModal = true"
             >
               Accept Leave
+            </ion-button>
+          </ion-col>
+        </ion-row>
+
+        <ion-row
+          v-if="leaveDetails.can_cancel"
+          class="ion-margin-top"
+        >
+          <ion-col>
+            <ion-button
+              color="danger"
+              expand="block"
+              shape="round"
+              :disabled="isLoading"
+              @click="openCancelDialog"
+            >
+              <ion-spinner
+                v-if="isLoading"
+                name="crescent"
+              />
+              <span v-else>{{ $t("user.leaves.cancel_leave.title") }}</span>
             </ion-button>
           </ion-col>
         </ion-row>

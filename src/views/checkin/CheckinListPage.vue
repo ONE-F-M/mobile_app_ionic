@@ -195,8 +195,10 @@ onIonViewWillEnter(() => {
   setTimeout(() => refreshLocationAndShifts(), 300);
 });
 
-onMounted(() => {
-  App.addListener('appStateChange', async ({ isActive }) => {
+let appStateListener;
+
+onMounted(async () => {
+  appStateListener = await App.addListener('appStateChange', async ({ isActive }) => {
     if (isActive) {
       fetchCheckinList({
         from_date: dayjs().subtract(1, 'month').format("YYYY-MM-DD"),
@@ -209,20 +211,17 @@ onMounted(() => {
 });
 
 onBeforeUnmount(() => {
-  App.removeAllListeners();
+  appStateListener?.remove();
 });
 
 const openDatePicker = () => {
   isOpenDatePicker.value = true;
 };
 
-// Pull to refresh: isInitial is left off so the cache is skipped and the list is always fetched.
-// fetchCheckinList shows the error toast itself and leaves the old list in place on failure.
+// Without isInitial the cache is skipped.
 const handleRefresh = async (event) => {
   try {
     await fetchCheckinList();
-  } catch (error) {
-    showErrorToast(getErrorMessage(error));
   } finally {
     event.target.complete();
   }

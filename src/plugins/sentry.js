@@ -15,15 +15,16 @@ export const isFromInjectedScript = (event) => {
 
 export const initSentry = (app) => {
   const dsn = import.meta.env.VITE_SENTRY_DSN;
-  if (!dsn) return;
+  // yarn dev must never send events.
+  if (!dsn || import.meta.env.DEV) return;
   Sentry.init(
     {
       app,
       dsn,
       environment: import.meta.env.MODE,
-      release: `one-fm-mobile@${__APP_VERSION__}`,
+      release: __SENTRY_RELEASE__,
       sendDefaultPii: false,
-      beforeSend: (event) => (isFromInjectedScript(event) ? null : { ...scrub(event), user: undefined }),
+      beforeSend: (event) => (isFromInjectedScript(event) ? null : scrub(event)),
       beforeBreadcrumb: (breadcrumb) => scrub(breadcrumb),
     },
     SentryVue.init,

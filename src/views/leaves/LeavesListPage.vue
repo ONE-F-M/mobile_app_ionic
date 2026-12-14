@@ -16,6 +16,7 @@ import {
   IonCheckbox,
   IonRefresher,
   IonRefresherContent,
+  IonChip,
 } from "@ionic/vue";
 import PageHeader from "@/components/common/PageHeader.vue";
 import { computed, nextTick, ref, shallowRef, watch } from "vue";
@@ -253,16 +254,31 @@ const fetchLeaves = async ({ isInitial, keepOnError } = {}) => {
   }
 };
 
+const leaveBalances = ref([]);
+const fetchLeaveBalances = async () => {
+  try {
+    const { data } = await leave.balance({ employee_id: userStore.user?.employee_id });
+    leaveBalances.value = Object.entries(data.data || {}).map(([type, balance]) => ({
+      type,
+      remaining: balance.remaining_leaves,
+    }));
+  } catch (error) {
+    leaveBalances.value = [];
+    // 404 means no allocation this period: the list shows no chips.
+    if (error?.data?.status_code !== 404) {
+      showErrorToast(error?.data?.message, error?.data?.error, error?.data?.status_code);
+    }
+  }
+};
+
 onIonViewWillEnter(async () => {
-  await Promise.all([fetchLeaves({ isInitial: true }), fetchLeaveTypes()]);
+  await Promise.all([fetchLeaves({ isInitial: true }), fetchLeaveTypes(), fetchLeaveBalances()]);
 });
 
-// Pull to refresh: isInitial is left off so the cache is skipped and the list is always fetched.
+// Without isInitial the cache is skipped.
 const handleRefresh = async (event) => {
   try {
     await fetchLeaves({ keepOnError: true });
-  } catch (error) {
-    showErrorToast(error?.data?.message, error?.data?.error, error?.data?.status_code);
   } finally {
     event.target.complete();
   }
@@ -308,6 +324,24 @@ const handleRefresh = async (event) => {
             </ion-label>
           </ion-segment-button>
         </ion-segment>
+      </div>
+
+      <div
+        v-if="showTypeLeaves === LEAVE_RESPONSE_TYPE.MY_LEAVE && leaveBalances.length"
+        class="leaves-balance"
+      >
+        <p class="leaves-balance-title">
+          {{ $t("user.leaves.balance_title") }}
+        </p>
+        <div class="leaves-balance-chips">
+          <ion-chip
+            v-for="balance in leaveBalances"
+            :key="balance.type"
+            class="leaves-balance-chip"
+          >
+            {{ balance.type }}: {{ balance.remaining }}
+          </ion-chip>
+        </div>
       </div>
 
       <div class="leaves-wrapper">
@@ -674,6 +708,25 @@ const handleRefresh = async (event) => {
   p:not(:first-child) {
     margin-top: 4px;
   }
+}
+
+.leaves-balance {
+  margin-bottom: 12px;
+}
+
+.leaves-balance-title {
+  margin: 0 0 4px;
+  font-weight: 600;
+}
+
+.leaves-balance-chips {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.leaves-balance-chip {
+  max-width: 100%;
+  white-space: normal;
 }
 
 .leaves-filter-modal {

@@ -62,7 +62,10 @@ describe("beforeSend", () => {
   beforeEach(() => {
     vi.resetModules();
     init.mockClear();
+    vi.unstubAllEnvs();
     vi.stubEnv("VITE_SENTRY_DSN", "https://key@o1.ingest.de.sentry.io/2");
+    // vitest runs with DEV true; initSentry returns early under it.
+    vi.stubEnv("DEV", "");
   });
 
   const getBeforeSend = async () => {
@@ -78,6 +81,12 @@ describe("beforeSend", () => {
   test("still sends an error from our code (AC2)", async () => {
     const beforeSend = await getBeforeSend();
     expect(beforeSend(jsEvent(ownFrame))).not.toBeNull();
+  });
+
+  test("keeps the employee id on an event it sends", async () => {
+    const beforeSend = await getBeforeSend();
+    const sent = beforeSend({ ...jsEvent(ownFrame), user: { id: "HR-EMP-02930" } });
+    expect(sent.user).toEqual({ id: "HR-EMP-02930" });
   });
 
   test("still sends an error with no stack trace (AC3)", async () => {

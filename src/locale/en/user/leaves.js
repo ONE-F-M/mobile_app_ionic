@@ -86,4 +86,10 @@ export default {
     reject_leave: "Reject leave",
     confirm_text: "Are you sure you want to accept leave request",
   },
+  cancel_leave: {
+    title: "Cancel Leave",
+    reason: "Reason for cancelling",
+    reason_too_short: "Please give a reason of more than 10 characters.",
+  },
+  balance_title: "Leave Balance",
 };

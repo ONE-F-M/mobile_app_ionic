@@ -39,6 +39,8 @@ export const refreshToken = async (payload: { refresh_token: string }) =>
     data: payload,
   });
 
+export const logout = async () => await httpService.post("v1.authentication.logout");
+
 export const getUserEnrollment = async (payload: UserNameParams) =>
   await httpService.post(`v1.authentication.enrollment_status`, {
     data: payload,
@@ -66,6 +68,7 @@ export default {
   userLogin,
   updateOwnPassword,
   refreshToken,
+  logout,
   getUserEnrollment,
   getUserFaceEnrollment,
   verifyOtp,
