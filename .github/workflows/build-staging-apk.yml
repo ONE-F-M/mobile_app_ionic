@@ -1,0 +1,53 @@
+name: Build APK (Staging)
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch, tag or commit to build
+        required: true
+        default: staging
+        type: string
+
+jobs:
+  build:
+    env:
+      CAP_NATIVE: "1"
+    name: Build the staging debug APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+
+      - name: Setup java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install app dependencies
+        run: corepack yarn@3.8.7 install --immutable
+
+      - name: Build web app and copy it to Android
+        run: |
+          corepack yarn@3.8.7 build:native --mode staging
+          npx cap sync android
+
+      - name: Build the debug APK
+        run: |
+          cd android
+          ./gradlew assembleDebug
+
+      - name: Keep the APK as a workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: onefm-staging-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 14
