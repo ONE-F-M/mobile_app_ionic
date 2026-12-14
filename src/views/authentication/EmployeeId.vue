@@ -17,11 +17,13 @@ import auth from "@/api/authentication";
 import Header from "@/components/Header.vue";
 import InputBox from "@/components/InputBox.vue";
 import { useAuthStore } from "@/store/auth.js";
+import { useUserStore } from "@/store/user";
 import { useCustomToast } from "@/composable/toast.js";
 import { useI18n } from "vue-i18n";
 
 
 const authStore = useAuthStore();
+const userStore = useUserStore();
 const router = useIonRouter();
 const { showErrorToast } = useCustomToast();
 const { locale } = useI18n(); // Get the current locale
@@ -46,6 +48,11 @@ const nextStep = async () => {
       employee_id: employeeId.value,
     });
     const employeeName = locale.value === "ar" ? data.data.employee_name_ar : data.data.employee_name;
+
+    // After a cancelled biometric check the previous user is still cached; clear it for a different employee.
+    if (userStore.user && !userStore.token && employeeId.value !== authStore.lastEmployeeId) {
+      userStore.logout();
+    }
 
     authStore.setEmployeeId(employeeId.value);
     authStore.setUserName(employeeName);

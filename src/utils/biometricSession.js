@@ -44,7 +44,7 @@ const forgetBiometrics = async () => {
   await Preferences.remove({ key: CHOICE_KEY });
 };
 
-// Returns null when nothing is stored or the biometric check does not pass.
+// Returns null when nothing is stored or the token is gone; throws when the check is cancelled or fails.
 export const readRefreshToken = async () => {
   if (!(await NativeBiometric.isDataSaved({ key: TOKEN_KEY })).isSaved) return null;
   if ((await getBiometricChoice()) !== "on") {
@@ -59,7 +59,8 @@ export const readRefreshToken = async () => {
     });
     return value;
   } catch (err) {
-    if (GONE_CODES.includes(String(err?.code))) await forgetBiometrics();
+    if (!GONE_CODES.includes(String(err?.code))) throw err;
+    await forgetBiometrics();
     return null;
   }
 };
@@ -92,7 +93,14 @@ const restoreSession = async () => {
     }
     return null;
   }
-  const refreshToken = await readRefreshToken();
+  let refreshToken;
+  try {
+    refreshToken = await readRefreshToken();
+  } catch (err) {
+    // Cancelled or closed by itself: keep the user and the saved sign-in so the next start asks again.
+    console.error("Biometric unlock did not finish:", err?.code);
+    return "/app/employee-id";
+  }
   if (refreshToken) {
     const authApi = (await import("@/api/authentication")).default;
     try {

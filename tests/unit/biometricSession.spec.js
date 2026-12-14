@@ -163,8 +163,25 @@ describe("start of the app", () => {
 
     expect(await restoreSessionGuard({ path: "/app" })).toBe("/app/employee-id");
     expect(refreshToken).not.toHaveBeenCalled();
-    expect(userStore.user).toBeNull();
+    expect(userStore.user).toEqual({ name: "EMP-1" });
+    expect(secure[TOKEN_KEY]).toEqual({ value: "refresh-1", accessControl: 1 });
     expect(saved.biometricSignIn).toBe("on");
+  });
+
+  test("after a cancelled check the next start asks for the fingerprint again", async () => {
+    signedInBefore();
+    const first = await load();
+    first.NativeBiometric.getSecureData.mockRejectedValueOnce({ code: "16" });
+    expect(await first.restoreSessionGuard({ path: "/app" })).toBe("/app/employee-id");
+    await flush();
+
+    refreshToken.mockResolvedValueOnce({ data: { data: { token: "Bearer new", refresh_token: "refresh-2" } } });
+    const second = await load();
+    expect(await second.restoreSessionGuard({ path: "/app" })).toBeUndefined();
+    // The mocked plugin is shared between the two loads, so it has been asked twice in all.
+    expect(second.NativeBiometric.getSecureData).toHaveBeenCalledTimes(2);
+    expect(refreshToken).toHaveBeenCalledWith({ refresh_token: "refresh-1" });
+    expect(second.userStore.token).toBe("Bearer new");
   });
 
   test("a new fingerprint or face makes the token unreadable: it is deleted and the question comes back", async () => {
