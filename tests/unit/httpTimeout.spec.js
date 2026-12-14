@@ -23,6 +23,10 @@ vi.mock("../../src/store/user.js", () => ({
   }),
 }));
 
+vi.mock("@/store/lang", () => ({
+  useLangStore: () => ({ lang: "en" }),
+}));
+
 vi.mock("../../src/api/authentication", () => ({
   default: { refreshToken: mocks.refreshToken },
 }));
