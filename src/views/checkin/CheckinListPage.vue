@@ -195,8 +195,10 @@ onIonViewWillEnter(() => {
   setTimeout(() => refreshLocationAndShifts(), 300);
 });
 
-onMounted(() => {
-  App.addListener('appStateChange', async ({ isActive }) => {
+let appStateListener;
+
+onMounted(async () => {
+  appStateListener = await App.addListener('appStateChange', async ({ isActive }) => {
     if (isActive) {
       fetchCheckinList({
         from_date: dayjs().subtract(1, 'month').format("YYYY-MM-DD"),
@@ -209,7 +211,7 @@ onMounted(() => {
 });
 
 onBeforeUnmount(() => {
-  App.removeAllListeners();
+  appStateListener?.remove();
 });
 
 const openDatePicker = () => {
