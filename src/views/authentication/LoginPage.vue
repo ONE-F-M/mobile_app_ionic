@@ -211,6 +211,7 @@ watch(
               fill="clear"
               type="button"
               class="password-toggle"
+              :key="String(showPassword)"
               :aria-label="
                 showPassword
                   ? $t('auth.action.hide_password')

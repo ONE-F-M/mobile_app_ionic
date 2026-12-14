@@ -145,6 +145,7 @@ onIonViewDidLeave(() => {
                 fill="clear"
                 type="button"
                 class="password-toggle"
+                :key="String(showCurrent)"
                 :aria-label="
                   showCurrent
                     ? $t('auth.action.hide_password')
@@ -177,6 +178,7 @@ onIonViewDidLeave(() => {
                 fill="clear"
                 type="button"
                 class="password-toggle"
+                :key="String(showNew)"
                 :aria-label="
                   showNew
                     ? $t('auth.action.hide_password')
@@ -210,6 +212,7 @@ onIonViewDidLeave(() => {
                 fill="clear"
                 type="button"
                 class="password-toggle"
+                :key="String(showConfirm)"
                 :aria-label="
                   showConfirm
                     ? $t('auth.action.hide_password')
