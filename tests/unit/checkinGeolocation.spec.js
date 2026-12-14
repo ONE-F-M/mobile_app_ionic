@@ -16,6 +16,7 @@ vi.mock("@ionic/vue", () => {
   const stub = (name) => ({ name, props: ["isOpen"], template: "<div><slot /></div>" });
   return {
     IonContent: stub("IonContent"),
+    IonHeader: stub("IonHeader"),
     IonModal: stub("IonModal"),
     IonPage: stub("IonPage"),
     IonRow: stub("IonRow"),

@@ -16,6 +16,7 @@ vi.mock("@ionic/vue", () => {
   return {
     IonButton: stub("IonButton"),
     IonContent: stub("IonContent"),
+    IonHeader: stub("IonHeader"),
     IonPage: stub("IonPage"),
     IonText: stub("IonText"),
     IonSegment: stub("IonSegment"),

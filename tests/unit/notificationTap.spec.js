@@ -15,6 +15,7 @@ vi.mock("@ionic/vue", () => {
   const stub = (name) => ({ name, template: "<div><slot /></div>" });
   return {
     IonContent: stub("IonContent"),
+    IonHeader: stub("IonHeader"),
     IonInfiniteScroll: stub("IonInfiniteScroll"),
     IonInfiniteScrollContent: stub("IonInfiniteScrollContent"),
     IonPage: stub("IonPage"),

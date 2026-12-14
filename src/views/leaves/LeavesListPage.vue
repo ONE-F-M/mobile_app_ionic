@@ -2,6 +2,7 @@
 import {
   IonButton,
   IonContent,
+  IonHeader,
   IonPage,
   IonText,
   IonSegment,
@@ -287,11 +288,7 @@ const handleRefresh = async (event) => {
 
 <template>
   <ion-page>
-    <ion-content class="ion-padding leaves-page">
-      <ion-refresher slot="fixed" @ionRefresh="handleRefresh($event)">
-        <ion-refresher-content></ion-refresher-content>
-      </ion-refresher>
-
+    <ion-header class="ion-no-border">
       <PageHeader
         class="leaves-page-header"
         :title="$t('user.leaves.leaves')"
@@ -299,6 +296,11 @@ const handleRefresh = async (event) => {
         @open-filters="openFilter = true"
         @click-back="triggerBack"
       />
+    </ion-header>
+    <ion-content class="ion-padding leaves-page">
+      <ion-refresher slot="fixed" @ionRefresh="handleRefresh($event)">
+        <ion-refresher-content></ion-refresher-content>
+      </ion-refresher>
 
       <div class="leaves-page-switcher-wrapper">
         <ion-segment
@@ -611,10 +613,7 @@ const handleRefresh = async (event) => {
   }
 
   &-header {
-    position: sticky;
-    top: 0;
     padding: 0 15px;
-    z-index: 1;
     background: #191c1d;
   }
 }
