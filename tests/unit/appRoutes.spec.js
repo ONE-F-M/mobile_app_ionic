@@ -9,6 +9,7 @@ vi.mock("@ionic/vue-router", () => ({
 vi.mock("@/middleware/loggedIn", () => ({ authGuard: vi.fn() }));
 vi.mock("@/utils/authStorage", () => ({ authStorageReady: Promise.resolve() }));
 vi.mock("@/store/user", () => ({ useUserStore: () => ({}) }));
+vi.mock("@/store/lang", () => ({ useLangStore: () => ({ lang: "en" }) }));
 vi.mock("@/views/enrollment/EnrollmentStartPage.vue", () => ({ default: { name: "EnrollmentStartPage" } }));
 
 const { default: appRouter } = await import("@/router");
