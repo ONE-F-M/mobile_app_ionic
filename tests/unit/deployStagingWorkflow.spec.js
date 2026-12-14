@@ -20,6 +20,14 @@ describe("staging deploy workflow", () => {
     expect(workflow).not.toMatch(/^\s+yarn (install|build)/m);
   });
 
+  test("hands the Sentry token to the build on the server, and a failed upload only warns", () => {
+    expect(workflow).toContain("SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}");
+    expect(workflow).toMatch(/^\s+envs: SENTRY_AUTH_TOKEN$/m);
+    expect(viteConfig).toContain("release: { name: sentryRelease }");
+    expect(viteConfig).toContain("errorHandler:");
+    expect(viteConfig).toContain("const sentryRelease = `one-fm-mobile@${appVersion}+${gitSha}`");
+  });
+
   test("vite preview accepts the staging host", () => {
     expect(viteConfig).toMatch(/preview: \{\s*allowedHosts: \['mobile-staging\.one-fm\.com'\]/);
   });

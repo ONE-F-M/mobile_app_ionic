@@ -1,5 +1,6 @@
 import legacy from '@vitejs/plugin-legacy'
 import vue from '@vitejs/plugin-vue'
+import { execSync } from 'child_process'
 import { readFileSync, rmSync } from 'fs'
 import { sentryVitePlugin } from '@sentry/vite-plugin'
 import path from 'path'
@@ -13,6 +14,20 @@ const isNative = process.env.CAP_NATIVE === '1' || process.env.CAP_NATIVE === 't
 const appVersion = JSON.parse(readFileSync(path.resolve(__dirname, 'package.json'), 'utf8')).version
 // Source maps are built and uploaded only in CI, where the Sentry token is set.
 const sentryAuthToken = process.env.SENTRY_AUTH_TOKEN
+if (!sentryAuthToken && process.argv.includes('build')) {
+  console.warn('[sentry] SENTRY_AUTH_TOKEN is not set: source maps will not be uploaded to Sentry.')
+}
+
+// One Sentry release per commit: the CI commit, else the checked-out commit, else "local".
+const gitSha = (() => {
+  if (process.env.GITHUB_SHA) return process.env.GITHUB_SHA.slice(0, 7)
+  try {
+    return execSync('git rev-parse --short HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim() || 'local'
+  } catch {
+    return 'local'
+  }
+})()
+const sentryRelease = `one-fm-mobile@${appVersion}+${gitSha}`
 
 const WEB_ONLY_PUBLIC_FILES = ['firebase-messaging-sw.js', 'sw-env.js']
 
@@ -60,13 +75,16 @@ export default defineConfig({
       url: 'https://de.sentry.io/',
       authToken: sentryAuthToken,
       disable: !sentryAuthToken,
-      release: { name: `one-fm-mobile@${appVersion}` },
+      release: { name: sentryRelease },
+      // A failed upload (bad token, de.sentry.io unreachable) must never fail the deploy.
+      errorHandler: (err) => console.warn(`[sentry] Source map upload failed, continuing the build: ${err?.message ?? err}`),
       sourcemaps: { filesToDeleteAfterUpload: ['dist/**/*.map'] },
       telemetry: false,
     }),
   ],
   define: {
     __APP_VERSION__: JSON.stringify(appVersion),
+    __SENTRY_RELEASE__: JSON.stringify(sentryRelease),
   },
   preview: {
     allowedHosts: ['mobile-staging.one-fm.com'],
