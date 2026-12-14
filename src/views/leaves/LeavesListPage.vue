@@ -137,7 +137,7 @@ const getRespondLabel = (state) => {
 };
 
 const triggerBack = () => {
-  router.push("/app");
+  router.canGoBack() ? router.back() : router.push("/app/dashboard");
 };
 
 const changeType = (e) => {

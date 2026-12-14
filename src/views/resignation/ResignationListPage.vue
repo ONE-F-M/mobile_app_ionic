@@ -103,7 +103,7 @@ const formatDateToDisplay = (date, format = "DD-MM-YYYY") => {
 };
 
 const triggerBack = () => {
-  router.push("/app");
+  router.canGoBack() ? router.back() : router.push("/app/dashboard");
 };
 
 const goToDetail = (id) => {
