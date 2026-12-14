@@ -163,7 +163,7 @@ const cancelLeave = async (reason) => {
   try {
     isLoading.value = true;
     await leave.cancelLeave({ leave_id: route.params.id, reason });
-    userStore.prefetchLeaves(userStore.user?.employee_id);
+    await userStore.prefetchLeaves(userStore.user?.employee_id);
     showSuccessToast(t("utils.toast.leave_cancelled"));
     router.push({ name: "leaves-list" });
   } catch (error) {
