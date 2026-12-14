@@ -25,6 +25,7 @@ import useDateHelper from "@/composable/useDateHelper";
 import { useUserStore } from "@/store/user.js";
 import shiftsApi from "@/api/shifts.ts";
 import { useCustomToast } from "@/composable/toast";
+import { getFrappeErrorMessage } from "@/utils/frappeError";
 import { useI18n } from "vue-i18n";
 
 const userStore = useUserStore();
@@ -101,8 +102,8 @@ const submitForm = async () => {
   } catch (error) {
     const errorData = error?.data || {};
     showErrorToast(
-      errorData.message || "Failed to create shift request",
-      errorData.error,
+      t("user.shifts.create_shift.error_title"),
+      getFrappeErrorMessage(error) || errorData.error,
       errorData.status_code
     );
   } finally {

@@ -68,3 +68,28 @@ describe("showErrorToast de-duplication", () => {
     await Promise.resolve();
   });
 });
+
+describe("useCustomToast durations", () => {
+  beforeEach(() => {
+    create.mockReset();
+    create.mockResolvedValue({ present: vi.fn(), onDidDismiss: () => Promise.resolve() });
+  });
+
+  test("showErrorToast creates the toast with duration 5000 by default", async () => {
+    await useCustomToast().showErrorToast("Title", "Reason", 500);
+
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({ duration: 5000 }));
+  });
+
+  test("showErrorToast keeps an explicit duration", async () => {
+    await useCustomToast().showErrorToast("Title", "Reason", 500, 3000);
+
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({ duration: 3000 }));
+  });
+
+  test("showSuccessToast stays at 2000", async () => {
+    await useCustomToast().showSuccessToast("Done");
+
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({ duration: 2000 }));
+  });
+});

@@ -50,6 +50,7 @@ export default {
         success_msg: "Success! Your Shift Request has been submitted for approval.",
         validation_error: "Please fill in all required fields.",
         date_error: "To Date cannot be earlier than From Date.",
+        error_title: "Could not save the shift request",
     },
     approve: "Approve",
     reject: "Reject",
