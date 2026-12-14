@@ -49,7 +49,7 @@ export const useCustomToast = () => {
       header: errorTitle,
       message: errorMessage, // If this is null, Ionic simply hides the body area
       ...commonConfig,
-      duration: duration || commonConfig.duration,
+      duration: duration || 5000,
       icon: closeOutline,
     });
 
