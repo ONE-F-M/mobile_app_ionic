@@ -140,5 +140,12 @@ router.isReady().then(() => {
       .then(({ getFirebaseMessaging }) => getFirebaseMessaging())
       .catch((err) => console.warn("Firebase messaging setup failed:", err));
   }
+
+  // Production web only: register the PWA worker and reload once when a new one takes over.
+  if (isWeb && import.meta.env.PROD) {
+    import("@/services/pwaUpdate")
+      .then(({ registerPwaWorker }) => registerPwaWorker())
+      .catch((err) => console.warn("PWA worker setup failed:", err));
+  }
 });
 

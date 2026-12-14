@@ -67,7 +67,7 @@ export default defineConfig({
     vue(),
     legacy(),
     wellKnownJson(),
-    ...(process.env.NODE_ENV === 'production' && !isNative ? [VitePWA({ registerType: 'autoUpdate' })] : []),
+    ...(process.env.NODE_ENV === 'production' && !isNative ? [VitePWA({ registerType: 'autoUpdate', injectRegister: false })] : []),
     ...(isNative ? [removeWebOnlyAssets()] : []),
     sentryVitePlugin({
       org: 'one-fm',
