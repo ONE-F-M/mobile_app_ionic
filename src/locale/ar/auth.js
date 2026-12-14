@@ -34,8 +34,8 @@ export default {
   },
   action: {
     next: "التالي",
-    verify: "تحقق من",
-    continue: "يكمل",
+    verify: "تحقق",
+    continue: "متابعة",
     show_password: "إظهار كلمة المرور",
     hide_password: "إخفاء كلمة المرور",
     use_different_id: "استخدام معرّف آخر",

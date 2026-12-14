@@ -1,6 +1,7 @@
 import { Capacitor, CapacitorHttp } from "@capacitor/core";
 import { HttpOptions } from "@capacitor/core/types/core-plugins";
 import { useUserStore } from "../store/user.js";
+import { useLangStore } from "@/store/lang";
 
 const BASE_URL = import.meta.env.VITE_BASE_API_URL ?? "";
 export const API_PREFIX =
@@ -68,6 +69,7 @@ const DEFAULT_HEADERS = (
   const headers = {
     "Content-Type": "application/x-www-form-urlencoded",
     Accept: "application/json",
+    "Accept-Language": useLangStore().lang || "en",
     "X-Requested-With": "XMLHttpRequest",
   };
 
