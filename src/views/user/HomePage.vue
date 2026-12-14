@@ -1,6 +1,7 @@
 <script setup>
 import {
   IonContent,
+  IonHeader,
   IonPage,
   IonRefresher,
   IonRefresherContent,
@@ -112,13 +113,14 @@ const handleRefresh = async (event) => {
 
 <template>
   <ion-page>
+    <ion-header class="ion-no-border ion-padding-horizontal">
+      <Header>{{ $t("user.home.title") }}</Header>
+    </ion-header>
     <ion-content class="ion-padding user-home-page">
       <ion-refresher slot="fixed" @ionRefresh="handleRefresh($event)">
         <ion-refresher-content></ion-refresher-content>
       </ion-refresher>
 
-      <Header>{{ $t("user.home.title") }}</Header>
-      
       <div class="services">
         <div
           v-for="service in visibleServices"

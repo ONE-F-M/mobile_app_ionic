@@ -1,6 +1,7 @@
 <script setup>
 import {
   IonContent,
+  IonHeader,
   IonInfiniteScroll,
   IonInfiniteScrollContent,
   IonPage,
@@ -112,12 +113,14 @@ const openNotification = async (notification) => {
 
 <template>
   <ion-page>
+    <ion-header class="ion-no-border ion-padding-horizontal">
+      <Header>{{ $t("user.notification.title") }}</Header>
+    </ion-header>
     <ion-content class="ion-padding content">
       <ion-refresher slot="fixed" @ionRefresh="handleRefresh($event)">
         <ion-refresher-content></ion-refresher-content>
       </ion-refresher>
 
-      <Header>{{ $t("user.notification.title") }}</Header>
       <div class="notifications-wrapper">
         <p v-if="loaded && notifications.length === 0" class="body-medium notification-empty">
           {{ $t("user.notification.empty") }}

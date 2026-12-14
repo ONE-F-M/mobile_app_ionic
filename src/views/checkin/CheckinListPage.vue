@@ -1,6 +1,7 @@
 <script setup>
 import {
   IonContent,
+  IonHeader,
   IonButton,
   IonText,
   IonPage,
@@ -235,15 +236,16 @@ const handleRefresh = async (event) => {
 
 <template>
   <ion-page>
-    <ion-content class="checkin-page">
-      <ion-refresher slot="fixed" @ionRefresh="handleRefresh($event)">
-        <ion-refresher-content></ion-refresher-content>
-      </ion-refresher>
-
+    <ion-header class="ion-no-border">
       <CheckinHeader
         class="checkin-page-header"
         @open-date-picker="openDatePicker"
       />
+    </ion-header>
+    <ion-content class="checkin-page">
+      <ion-refresher slot="fixed" @ionRefresh="handleRefresh($event)">
+        <ion-refresher-content></ion-refresher-content>
+      </ion-refresher>
 
       <CheckinBanner :message="blockerMessage" />
 
@@ -361,9 +363,6 @@ p { margin: 0; }
   --padding-end: 15px;
 
   &-header {
-    position: sticky;
-    top: 0;
-    z-index: 1;
     background: #191c1d;
   }
   &-table-wrapper { margin: 22px -4px 0; }
