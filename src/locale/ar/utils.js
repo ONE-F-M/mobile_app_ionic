@@ -62,6 +62,7 @@ export default {
   update: "تحديث",
   later: "لاحقًا",
   offline: "لا يوجد اتصال بالإنترنت",
+  unexpected_error: "حدث خطأ غير متوقع.",
   request_timeout: {
     title: "انتهت مهلة الطلب",
     message: "تحقق من اتصالك وحاول مرة أخرى",
