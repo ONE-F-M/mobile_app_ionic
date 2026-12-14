@@ -30,11 +30,11 @@ const saveVideo = async () => {
   const result = await finish();
   if (!result) return;
 
-  video.value?.pause();
+  pausePreview();
   emit("completed", result.base64, result.mimeType);
 };
 
-const { progress, start, finish, cleanup, reset } = useFaceRecorder({
+const { progress, start, finish, cleanup, reset, pausePreview } = useFaceRecorder({
   videoBitsPerSecond: 250000,
   duration: 5,
   swapInPortrait: true,
@@ -81,7 +81,7 @@ onIonViewDidLeave(() => {
         <div class="centered">
           <div class="video-wrapper">
             <!-- v-show is important since video tag is used as a ref -->
-            <video v-show="showVideo" class="video" autoplay playsinline ref="video" />
+            <video v-show="showVideo" class="video" autoplay muted playsinline ref="video" />
           </div>
 
           <ion-text
