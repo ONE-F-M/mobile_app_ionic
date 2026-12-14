@@ -12,6 +12,10 @@ export default {
   select_reliever: "Select Reliever",
   enter_reason: "Enter reason here",
   state: {
+    open: "Open",
+    approved: "Approved",
+    rejected: "Rejected",
+    cancelled: "Cancelled",
     pending: "Pending",
     draft: "Draft",
     pending_reliever: "Pending Reliever",

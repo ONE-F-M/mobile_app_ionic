@@ -11,6 +11,10 @@ export default {
   select_leave_type: "اختر نوع الإجازة",
   enter_reason: "أدخل السبب هنا",
   state: {
+    open: "مفتوح",
+    approved: "مُوافق عليه",
+    rejected: "مُرفوض",
+    cancelled: "ملغى",
     pending: "قيد الانتظار",
     draft: "مسودة",
     pending_reliever: "بانتظار البديل",
