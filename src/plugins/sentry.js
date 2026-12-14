@@ -2,6 +2,17 @@ import * as Sentry from "@sentry/capacitor";
 import * as SentryVue from "@sentry/vue";
 import { scrub } from "@/utils/sentryScrub.js";
 
+// Errors thrown by scripts other apps inject into our page (Google app, Android browser autofill,
+// crawlers) have a top stack frame outside our /assets/ files. Events with no stack trace, and
+// native crashes (platform is not "javascript"), are never treated as injected.
+export const isFromInjectedScript = (event) => {
+  if (event?.platform !== "javascript") return false;
+  const values = event.exception?.values;
+  const frames = values?.[values.length - 1]?.stacktrace?.frames;
+  const top = frames?.[frames.length - 1];
+  return Boolean(top) && !(top.filename || "").includes("/assets/");
+};
+
 export const initSentry = (app) => {
   const dsn = import.meta.env.VITE_SENTRY_DSN;
   // yarn dev must never send events.
@@ -13,7 +24,7 @@ export const initSentry = (app) => {
       environment: import.meta.env.MODE,
       release: __SENTRY_RELEASE__,
       sendDefaultPii: false,
-      beforeSend: (event) => scrub(event),
+      beforeSend: (event) => (isFromInjectedScript(event) ? null : scrub(event)),
       beforeBreadcrumb: (breadcrumb) => scrub(breadcrumb),
     },
     SentryVue.init,
