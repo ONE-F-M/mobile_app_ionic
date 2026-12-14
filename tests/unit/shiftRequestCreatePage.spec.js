@@ -48,7 +48,7 @@ describe("ShiftRequestCreatePage.vue submit", () => {
   beforeEach(() => {
     setActivePinia(createPinia());
     vi.clearAllMocks();
-    toastController.create.mockResolvedValue({ present: vi.fn() });
+    toastController.create.mockResolvedValue({ present: vi.fn(), onDidDismiss: () => Promise.resolve() });
     const userStore = useUserStore();
     userStore.user = { employee_id: "HR-EMP-TEST" };
   });

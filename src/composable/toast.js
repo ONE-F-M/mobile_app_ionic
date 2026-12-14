@@ -2,6 +2,10 @@ import { checkmarkOutline, closeOutline } from "ionicons/icons";
 import { useI18n } from "vue-i18n";
 import { toastController } from "@ionic/vue";
 
+// Error toasts currently on screen, keyed by title and message, so that
+// several callers reporting the same error at once show it only once.
+const openErrors = new Set();
+
 export const useCustomToast = () => {
   const commonConfig = {
     position: "top",
@@ -44,14 +48,26 @@ export const useCustomToast = () => {
       }
     }
 
-    const errorToast = await toastController.create({
-      cssClass: "toast-error",
-      header: errorTitle,
-      message: errorMessage, // If this is null, Ionic simply hides the body area
-      ...commonConfig,
-      duration: duration || 5000,
-      icon: closeOutline,
-    });
+    const key = `${errorTitle}|${errorMessage}`;
+    if (openErrors.has(key)) return;
+    openErrors.add(key);
+
+    let errorToast;
+    try {
+      errorToast = await toastController.create({
+        cssClass: "toast-error",
+        header: errorTitle,
+        message: errorMessage, // If this is null, Ionic simply hides the body area
+        ...commonConfig,
+        duration: duration || 5000,
+        icon: closeOutline,
+      });
+    } catch (e) {
+      openErrors.delete(key);
+      throw e;
+    }
+
+    errorToast.onDidDismiss().then(() => openErrors.delete(key));
 
     return await errorToast.present();
   };
