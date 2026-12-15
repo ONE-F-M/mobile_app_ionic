@@ -105,7 +105,11 @@ const save = async () => {
 
   showSuccessToast(t("user.profile.change_password.success"));
   isLoading.value = false;
-  router.navigate("/app/profile", "back");
+  if (router.canGoBack()) {
+    router.back();
+  } else {
+    router.replace("/app/profile");
+  }
 };
 
 onIonViewDidLeave(() => {
