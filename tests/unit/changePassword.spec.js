@@ -6,7 +6,13 @@ import auth from "@/api/authentication";
 import { useUserStore } from "@/store/user.js";
 
 const { router, toast } = vi.hoisted(() => ({
-  router: { back: vi.fn(), push: vi.fn(), navigate: vi.fn() },
+  router: {
+    back: vi.fn(),
+    push: vi.fn(),
+    navigate: vi.fn(),
+    replace: vi.fn(),
+    canGoBack: vi.fn(),
+  },
   toast: { showErrorToast: vi.fn(), showSuccessToast: vi.fn() },
 }));
 
@@ -59,6 +65,7 @@ describe("ChangePasswordPage.vue", () => {
     vi.clearAllMocks();
     userStore = useUserStore();
     userStore.user = { employee_id: "HR-EMP-TEST" };
+    router.canGoBack.mockReturnValue(true);
   });
 
   test("success signs in again and stores the new token and refresh token", async () => {
@@ -89,7 +96,23 @@ describe("ChangePasswordPage.vue", () => {
     expect(userStore.token).toBe("new-access-token");
     expect(userStore.refreshToken).toBe("new-refresh-token");
     expect(toast.showSuccessToast).toHaveBeenCalledWith("user.profile.change_password.success");
-    expect(router.navigate).toHaveBeenCalledWith("/app/profile", "back");
+    expect(router.back).toHaveBeenCalledTimes(1);
+    expect(router.navigate).not.toHaveBeenCalled();
+    expect(router.replace).not.toHaveBeenCalled();
+  });
+
+  test("success opens Profile when the page was opened from a link with nothing to go back to", async () => {
+    router.canGoBack.mockReturnValue(false);
+    auth.updateOwnPassword.mockResolvedValue({});
+    auth.userLogin.mockResolvedValue({
+      data: { data: { token: "new-access-token", refresh_token: "new-refresh-token" } },
+    });
+
+    await fillAndSave(mountPage());
+
+    expect(router.replace).toHaveBeenCalledWith("/app/profile");
+    expect(router.back).not.toHaveBeenCalled();
+    expect(router.navigate).not.toHaveBeenCalled();
   });
 
   test("WRONG_CURRENT_PASSWORD shows under the current password field and keeps the values", async () => {
@@ -115,5 +138,7 @@ describe("ChangePasswordPage.vue", () => {
     expect(auth.userLogin).not.toHaveBeenCalled();
     expect(toast.showErrorToast).not.toHaveBeenCalled();
     expect(router.navigate).not.toHaveBeenCalled();
+    expect(router.back).not.toHaveBeenCalled();
+    expect(router.replace).not.toHaveBeenCalled();
   });
 });
