@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import LoginPage from "@/views/authentication/LoginPage.vue";
 import auth from "@/api/authentication";
 import { authGuard, takePendingRedirect } from "@/middleware/loggedIn";
+import { useLangStore } from "@/store/lang";
 
 const push = vi.fn();
 const KNOWN = ["/app", "/app/leave-application/HR-LAP-1"];
@@ -79,6 +80,13 @@ describe("returning to a linked screen after sign-in", () => {
     });
     expect(takePendingRedirect()).toBe("/app/leave-application/HR-LAP-1");
     expect(takePendingRedirect()).toBeNull();
+  });
+
+  test("a signed-out visit goes to the Employee ID screen when a language is saved", () => {
+    useLangStore().setLang("ar");
+    const next = vi.fn();
+    authGuard({ meta: { requiresAuth: true }, fullPath: "/app" }, {}, next);
+    expect(next).toHaveBeenCalledWith({ path: "/app/employee-id", query: { redirect: "/app" } });
   });
 
   test("sign-in opens the remembered screen", async () => {

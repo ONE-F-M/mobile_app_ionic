@@ -1,4 +1,5 @@
 import { useUserStore } from "@/store/user";
+import { useLangStore } from "@/store/lang";
 
 // The page a signed-out user asked for, opened once they sign in.
 let pendingRedirect: string | null = null;
@@ -12,7 +13,7 @@ export function takePendingRedirect() {
 /**
  * Global navigation guard. Export this and use it in router.beforeEach().
  * - Routes with meta.isGuest = true → redirect authenticated users to /app
- * - Routes with meta.requiresAuth = true → redirect unauthenticated users to /app/select-language
+ * - Routes with meta.requiresAuth = true → redirect unauthenticated users to /app/employee-id, or /app/select-language when no language is saved
  */
 export function authGuard(to: any, from: any, next: any) {
   const userStore = useUserStore();
@@ -20,7 +21,8 @@ export function authGuard(to: any, from: any, next: any) {
 
   if (to.meta.requiresAuth && !isAuthenticated) {
     pendingRedirect = to.fullPath;
-    next({ path: "/app/select-language", query: { redirect: to.fullPath } });
+    const path = useLangStore().lang ? "/app/employee-id" : "/app/select-language";
+    next({ path, query: { redirect: to.fullPath } });
   } else if (to.meta.isGuest && isAuthenticated) {
     next({ path: "/app" });
   } else {
