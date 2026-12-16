@@ -43,7 +43,7 @@ const timeLabel = computed(() =>
 const formatDateToDisplay = (date) => (date ? dayjs(date).format("DD MMM, YYYY") : "");
 
 const triggerBack = () => {
-  router.push("/shift-permission");
+  router.push("/app/shift-permission");
 };
 
 const fetchDetails = async () => {

@@ -94,7 +94,7 @@ const onRecorderProgress = (value) => {
 
 const video = ref(null);
 
-const { progress, start, finish, cleanup, reset } = useFaceRecorder({
+const { progress, start, finish, cleanup, reset, pausePreview } = useFaceRecorder({
   videoBitsPerSecond: 150000, // 150 kbps keeps check-in clips small
   duration: 5,
   onProgress: onRecorderProgress,
@@ -113,7 +113,7 @@ const saveVideo = async () => {
   verifyVideoMime.value = result.mimeType;
 
   isLoading.value = true;
-  video.value?.pause();
+  pausePreview();
 
   await verifyCheckin();
   // await getSiteLocation();
@@ -207,8 +207,8 @@ const getSiteLocation = async () => {
     }
 
     if (enrollmentData?.enrolled === false) {
-      showErrorToast(`You have not enrolled your face. Please enroll.`);
-      router.push("/enrollment");
+      showErrorToast(t("utils.toast.face_not_enrolled"));
+      router.push("/app/enrollment");
       return false;
     }
 
@@ -271,11 +271,14 @@ const verifyCheckin = async () => {
     userStore.prefetchGeolocation(userStore.user?.employee_id);
     // await getSiteLocation();
 
-    const type = logType.value === "OUT" ? "checkout" : "checkin";
+    const type =
+      logType.value === "OUT"
+        ? t("utils.toast.type_checkout")
+        : t("utils.toast.type_checkin");
 
-    showSuccessToast(`You have ${type} successfully`);
+    showSuccessToast(t("utils.toast.check_success", { type }));
 
-    router.push("/dashboard");
+    router.push("/app/dashboard");
   } catch (error) {
     console.error("Checkin Error:", error);
     // Robust Error Handling
@@ -469,7 +472,7 @@ onMounted(async () => {
 
   // Before any camera or location call: show the data-use notice first.
   if (!(await hasDataUseConsent())) {
-    router.replace({ path: "/data-use", query: { next: route.fullPath } });
+    router.replace({ path: "/app/data-use", query: { next: route.fullPath } });
     return;
   }
 
@@ -559,7 +562,7 @@ onDeactivated(cleanup);
 
     <ion-modal :is-open="isOpen" keep-contents-mounted>
       <ion-content class="video-verify">
-        <video class="video-verify-video-play" autoplay playsinline ref="video"></video>
+        <video class="video-verify-video-play" autoplay muted playsinline ref="video"></video>
 
         <IconScan class="video-verify-icon-scan" />
 

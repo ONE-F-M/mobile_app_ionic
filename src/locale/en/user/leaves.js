@@ -11,6 +11,20 @@ export default {
   select_leave_type: "Select Leave Type",
   select_reliever: "Select Reliever",
   enter_reason: "Enter reason here",
+  state: {
+    open: "Open",
+    approved: "Approved",
+    rejected: "Rejected",
+    cancelled: "Cancelled",
+    pending: "Pending",
+    draft: "Draft",
+    pending_reliever: "Pending Reliever",
+    pending_approver: "Pending Approver",
+    new_dates_proposed: "New Dates Proposed",
+    respond_new_dates: "New dates were proposed. Please respond.",
+    pending_hr: "Pending HR",
+    pending_confirmation: "Pending Confirmation",
+  },
   card: {
     type: {
       sick_leave: "Sick leave",
@@ -76,4 +90,10 @@ export default {
     reject_leave: "Reject leave",
     confirm_text: "Are you sure you want to accept leave request",
   },
+  cancel_leave: {
+    title: "Cancel Leave",
+    reason: "Reason for cancelling",
+    reason_too_short: "Please give a reason of more than 10 characters.",
+  },
+  balance_title: "Leave Balance",
 };

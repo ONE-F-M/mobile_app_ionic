@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory } from "@ionic/vue-router";
 import { authGuard } from "@/middleware/loggedIn";
 import { authStorageReady } from "@/utils/authStorage";
+import { restoreSessionGuard } from "@/utils/biometricSession";
 import EnrollmentStartPage from "@/views/enrollment/EnrollmentStartPage.vue";
 import { useUserStore } from "@/store/user";
 
@@ -9,90 +10,101 @@ import { useUserStore } from "@/store/user";
 const routes = [
   {
     path: "/",
+    redirect: "/app",
+  },
+  {
+    path: "/app/select-language",
     component: () => import("@/views/SelectLanguage.vue"),
     meta: { isGuest: true },
   },
   {
-    path: "/employee-id",
+    path: "/app/employee-id",
     component: () => import("@/views/authentication/EmployeeId.vue"),
     meta: { isGuest: true },
   },
   {
-    path: "/login",
+    path: "/app/login",
     component: () => import("@/views/authentication/LoginPage.vue"),
     meta: { isGuest: true },
   },
   // Auth Flow Group
   {
-    path: "/register",
-    redirect: "/register/method",
+    path: "/app/register",
+    redirect: "/app/register/method",
   },
   {
-    path: "/register/method",
+    path: "/app/register/method",
     component: () => import("@/views/authentication/VerificationMethodPage.vue"),
   },
   {
-    path: "/register/verify-code",
+    path: "/app/register/verify-code",
     component: () => import("@/views/authentication/VerifyOtpCodePage.vue"),
   },
   {
-    path: "/register/set-password",
+    path: "/app/register/set-password",
     component: () => import("@/views/authentication/SetPasswordPage.vue"),
   },
 
   // OPTIMIZATION 2: Enrollment Flow
   {
-    path: "/enrollment",
+    path: "/app/enrollment",
     component: EnrollmentStartPage,
     meta: { requiresAuth: true },
   },
   {
-    path: "/data-use",
+    path: "/app/data-use",
     component: () => import("@/views/consent/DataUsePage.vue"),
     meta: { requiresAuth: true },
   },
   {
-    path: "/enroll-success",
+    path: "/app/enroll-success",
     component: () => import("@/views/enrollment/EnrollmentResult.vue"),
-    props: { type: "success", action: "/home" },
+    props: { type: "success", action: "/app" },
     meta: { requiresAuth: true },
   },
   {
-    path: "/enroll-failure",
+    path: "/app/enroll-failure",
     component: () => import("@/views/enrollment/EnrollmentResult.vue"),
-    props: { type: "failure", action: "/enrollment" },
+    props: { type: "failure", action: "/app/enrollment" },
     meta: { requiresAuth: true },
   },
 
   // Main App Flow
   {
-    path: "/home",
+    path: "/app",
     component: () => import("@/views/user/Tabs.vue"),
-    redirect: "/dashboard",
+    redirect: "/app/dashboard",
     meta: { requiresAuth: true },
     children: [
       {
-        path: "/dashboard",
+        path: "/app/dashboard",
         component: () => import("@/views/user/HomePage.vue"),
       },
       {
-        path: "/service",
+        path: "/app/service",
         component: () => import("@/views/user/ServicePage.vue"),
       },
       {
-        path: "/notification",
+        path: "/app/notification",
         component: () => import("@/views/user/NotificationPage.vue"),
       },
       {
-        path: "/profile",
+        path: "/app/profile",
         component: () => import("@/views/user/ProfilePage.vue"),
       },
     ],
   },
 
+  {
+    path: "/app/profile/change-password",
+    name: "change-password",
+    component: () => import("@/views/user/ChangePasswordPage.vue"),
+    meta: { requiresAuth: true },
+  },
+
   // Requisition Flow
   {
-    path: "/uniform-request",
+    path: "/app/request-for-material/new",
     name: "uniform-request",
     component: () =>
       import("@/views/requisition/UniformRequestCreatePage.vue"),
@@ -100,7 +112,7 @@ const routes = [
   },
 
   {
-    path: "/penalty-issuance",
+    path: "/app/penalty-issuance/new",
     name: "penalty-issuance",
     component: () => import("@/views/legal/penalty/Create.vue"),
     meta: { requiresAuth: true },
@@ -109,49 +121,67 @@ const routes = [
   // Attendance Request Flow
   {
     name: "attendance-request-list",
-    path: "/attendance-request",
+    path: "/app/attendance-request",
     component: () => import("@/views/attendance_request/AttendanceRequestListPage.vue"),
     meta: { requiresAuth: true },
   },
   {
-    path: "/attendance-request/add",
+    path: "/app/attendance-request/new",
     component: () => import("@/views/attendance_request/AttendanceRequestCreatePage.vue"),
     meta: { requiresAuth: true },
   },
   {
-    // Push notifications open this route (data.url = /attendance-request/<name>).
-    path: "/attendance-request/:id",
+    // Push notifications open this route (data.url = /app/attendance-request/<name>).
+    path: "/app/attendance-request/:id",
     component: () => import("@/views/attendance_request/AttendanceRequestDetailsPage.vue"),
+    meta: { requiresAuth: true },
+  },
+
+  // Shift Request Flow
+  {
+    name: "shift-request-list",
+    path: "/app/shift-request",
+    component: () => import("@/views/shifts/ShiftRequestListPage.vue"),
+    meta: { requiresAuth: true },
+  },
+  {
+    path: "/app/shift-request/new",
+    component: () => import("@/views/shifts/ShiftRequestCreatePage.vue"),
+    meta: { requiresAuth: true },
+  },
+  {
+    path: "/app/shift-request/:id",
+    component: () => import("@/views/shifts/ShiftRequestDetailsPage.vue"),
     meta: { requiresAuth: true },
   },
 
   // Shift Permission Flow
   {
     name: "shift-permission-list",
-    path: "/shift-permission",
+    path: "/app/shift-permission",
     component: () => import("@/views/shift_permission/ShiftPermissionListPage.vue"),
     meta: { requiresAuth: true },
   },
   {
-    path: "/shift-permission/add",
+    path: "/app/shift-permission/new",
     component: () => import("@/views/shift_permission/ShiftPermissionCreatePage.vue"),
     meta: { requiresAuth: true },
   },
   {
-    // Push notifications open this route (data.url = /shift-permission/<name>).
-    path: "/shift-permission/:id",
+    // Push notifications open this route (data.url = /app/shift-permission/<name>).
+    path: "/app/shift-permission/:id",
     component: () => import("@/views/shift_permission/ShiftPermissionDetailsPage.vue"),
     meta: { requiresAuth: true },
   },
 
   // Checkin Flow
   {
-    path: "/checkin",
+    path: "/app/employee-checkin",
     component: () => import("@/views/checkin/CheckinListPage.vue"),
     meta: { requiresAuth: true },
   },
   {
-    path: "/checkin/geolocation",
+    path: "/app/employee-checkin/new",
     component: () => import("@/views/checkin/CheckinGeolocation.vue"),
     meta: { requiresAuth: true }
   },
@@ -160,50 +190,52 @@ const routes = [
   // OPTIMIZATION 3: Grouped logical features
   {
     name: "leaves-list",
-    path: "/leaves",
+    path: "/app/leave-application",
     component: () => import("@/views/leaves/LeavesListPage.vue"),
     meta: { requiresAuth: true },
   },
   {
-    path: "/leaves/add",
+    path: "/app/leave-application/new",
     component: () => import("@/views/leaves/LeaveCreatePage.vue"),
     meta: { requiresAuth: true },
   },
   {
-    path: "/leaves/:id",
+    path: "/app/leave-application/:id",
     component: () => import("@/views/leaves/LeaveDetailsPage.vue"),
     meta: { requiresAuth: true },
   },
   {
-    path: "/resignation",
+    path: "/app/employee-resignation",
     component: () => import("@/views/resignation/ResignationListPage.vue"),
     meta: { requiresAuth: true },
   },
   {
-    path: "/resignation/add",
+    path: "/app/employee-resignation/new",
     component: () => import("@/views/resignation/ResignationCreatePage.vue"),
     meta: { requiresAuth: true },
   },
   {
-    path: "/resignation/add/:id",
+    path: "/app/employee-resignation/:id",
     component: () => import("@/views/resignation/ResignationCreatePage.vue"),
     meta: { requiresAuth: true },
   },
   {
-    path: "/resignation/withdraw",
+    path: "/app/employee-resignation-withdrawal/new",
     component: () => import("@/views/resignation/WithdrawalCreatePage.vue"),
     meta: { requiresAuth: true },
   },
   {
-    path: "/resignation/correct",
-    component: () => import("@/views/resignation/ResignationCorrectionPage.vue"),
-    meta: { requiresAuth: true },
-  },
-  {
-    path: '/resignation/extend',
+    path: '/app/employee-resignation-date-adjustment/new',
     name: 'resignation_extension',
     component: () => import('@/views/resignation/ExtensionCreatePage.vue'),
     meta: { requiresAuth: true },
+  },
+
+  // Any address that is not registered goes to /app; authGuard then sends a guest to language selection.
+  {
+    path: "/:pathMatch(.*)*",
+    name: "not-found",
+    redirect: "/app",
   },
 ];
 
@@ -213,6 +245,7 @@ const router = createRouter({
 });
 
 router.beforeEach(() => authStorageReady);
+router.beforeEach(restoreSessionGuard);
 router.beforeEach(authGuard);
 
 export default router;

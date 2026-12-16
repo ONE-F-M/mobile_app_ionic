@@ -8,6 +8,7 @@ import {
   IonText,
   useIonRouter,
   onIonViewDidLeave,
+  onIonViewWillEnter,
   createAnimation,
 } from "@ionic/vue";
 import { ref, computed } from "vue";
@@ -16,11 +17,13 @@ import auth from "@/api/authentication";
 import Header from "@/components/Header.vue";
 import InputBox from "@/components/InputBox.vue";
 import { useAuthStore } from "@/store/auth.js";
+import { useUserStore } from "@/store/user";
 import { useCustomToast } from "@/composable/toast.js";
 import { useI18n } from "vue-i18n";
 
 
 const authStore = useAuthStore();
+const userStore = useUserStore();
 const router = useIonRouter();
 const { showErrorToast } = useCustomToast();
 const { locale } = useI18n(); // Get the current locale
@@ -46,15 +49,20 @@ const nextStep = async () => {
     });
     const employeeName = locale.value === "ar" ? data.data.employee_name_ar : data.data.employee_name;
 
+    // After a cancelled biometric check the previous user is still cached; clear it for a different employee.
+    if (userStore.user && !userStore.token && employeeId.value !== authStore.lastEmployeeId) {
+      userStore.logout();
+    }
+
     authStore.setEmployeeId(employeeId.value);
     authStore.setUserName(employeeName);
 
     if (data.data.registered) {
       authStore.setRegistered(true);
-      return router.push("/login");
+      return router.push("/app/login");
     } else {
       authStore.setRegistered(false);
-      return router.push("/register");
+      return router.push("/app/register");
     }
   } catch (error) {
     showErrorToast(error?.data?.message, error?.data?.error, error?.data?.status_code);
@@ -64,13 +72,25 @@ const nextStep = async () => {
   }
 };
 
-const prevStep = () => {
-  router.push("/");
+const hasLastId = computed(() => !!authStore.lastEmployeeId);
+
+const useDifferentId = () => {
+  employeeId.value = "";
+  authStore.clearLastEmployeeId();
 };
+
+const prevStep = () => {
+  router.push("/app/select-language");
+};
+
+// Also covers the session-expired redirect: it lands here like a logout does.
+onIonViewWillEnter(() => {
+  if (authStore.lastEmployeeId) employeeId.value = authStore.lastEmployeeId;
+});
 
 onIonViewDidLeave(() => {
   isLoading.value = false;
-  employeeId.value = "";
+  if (!authStore.lastEmployeeId) employeeId.value = "";
 });
 </script>
 
@@ -82,12 +102,15 @@ onIonViewDidLeave(() => {
           $t("login.employeeId")
         }}</Header>
 
+        <div class="employee-id-field">
         <InputBox
           :subtitle="$t('auth.label.enterYour')"
           :title="$t('auth.field.employeeId')"
         >
           <ion-input
             v-model="employeeId"
+            name="username"
+            autocomplete="username"
             fill="outline"
             :label="$t('auth.placeholder.id')"
             label-placement="floating"
@@ -100,6 +123,16 @@ onIonViewDidLeave(() => {
             :error-text="$t('auth.invalid.id')"
           />
         </InputBox>
+
+        <ion-button
+          v-if="hasLastId"
+          class="use-different-id ion-text-wrap"
+          fill="clear"
+          @click="useDifferentId"
+        >
+          {{ $t("auth.action.use_different_id") }}
+        </ion-button>
+        </div>
 
         <ion-row class="ion-justify-content-end">
           <ion-button
@@ -123,6 +156,22 @@ onIonViewDidLeave(() => {
 </template>
 
 <style lang="scss" scoped>
+.employee-id-field {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.use-different-id {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 8px 0 0;
+  --padding-start: 0;
+  --padding-end: 0;
+  white-space: normal;
+  text-align: start;
+}
+
 .login-header-wrapper {
   ion-button {
     --padding-start: 0;

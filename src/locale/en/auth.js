@@ -22,6 +22,11 @@ export default {
     id: "Incorrect ID",
     password: "Incorrect Password",
     password_mismatch: "Password validation error",
+    weak_password: "This password is too weak. Please choose a stronger one",
+  },
+  hint: {
+    password_strength:
+      "Use at least 8 characters with a mix of letters, numbers and symbols",
   },
   placeholder: {
     id: "ID",
@@ -31,6 +36,9 @@ export default {
     next: "Next",
     verify: "Verify",
     continue: "Continue",
+    show_password: "Show password",
+    hide_password: "Hide password",
+    use_different_id: "Use a different ID",
   },
   otp_method: {
     email: "Email",

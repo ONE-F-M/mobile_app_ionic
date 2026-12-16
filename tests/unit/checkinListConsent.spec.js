@@ -16,12 +16,15 @@ vi.mock("@ionic/vue", () => {
   const stub = (name) => ({ name, template: "<div><slot /></div>" });
   return {
     IonContent: stub("IonContent"),
+    IonHeader: stub("IonHeader"),
     IonButton: stub("IonButton"),
     IonText: stub("IonText"),
     IonPage: stub("IonPage"),
     IonCol: stub("IonCol"),
     IonRow: stub("IonRow"),
     IonSkeletonText: stub("IonSkeletonText"),
+    IonRefresher: stub("IonRefresher"),
+    IonRefresherContent: stub("IonRefresherContent"),
     useIonRouter: () => ({ back: vi.fn(), push: vi.fn(), replace: routerReplace }),
     onIonViewWillEnter: (handler) => {
       viewWillEnter.handler = handler;
@@ -71,7 +74,7 @@ describe("CheckinListPage.vue data-use consent", () => {
 
     await enterPage();
 
-    expect(routerReplace).toHaveBeenCalledWith({ path: "/data-use", query: { next: "/checkin" } });
+    expect(routerReplace).toHaveBeenCalledWith({ path: "/app/data-use", query: { next: "/app/employee-checkin" } });
     expect(getCurrentPositionSafe).not.toHaveBeenCalled();
   });
 

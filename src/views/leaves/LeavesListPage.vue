@@ -2,6 +2,7 @@
 import {
   IonButton,
   IonContent,
+  IonHeader,
   IonPage,
   IonText,
   IonSegment,
@@ -14,6 +15,9 @@ import {
   IonInput,
   IonCol,
   IonCheckbox,
+  IonRefresher,
+  IonRefresherContent,
+  IonChip,
 } from "@ionic/vue";
 import PageHeader from "@/components/common/PageHeader.vue";
 import { computed, nextTick, ref, shallowRef, watch } from "vue";
@@ -29,6 +33,7 @@ import leave from "@/api/leave";
 import { useUserStore } from "@/store/user.js";
 import { useCustomToast } from "@/composable/toast.js";
 import { LEAVE_STATUS } from "@/types/enums";
+import { LEAVE_ICON, getLeaveStatusInfo, leaveStatusClass } from "@/utils/leaveStatus";
 import { useI18n } from "vue-i18n";
 import Datepicker from "@/components/base/Datepicker.vue";
 import { useLangStore } from "@/store/lang.js";
@@ -111,8 +116,29 @@ const formatDateToDisplay = (date, format = "DD-MM-YYYY") => {
   return dayjs(date, "YYYY-MM-DD").format(format);
 };
 
+const LEAVE_ICON_COMPONENTS = {
+  [LEAVE_ICON.OPEN]: IconAccountClock,
+  [LEAVE_ICON.PENDING]: IconVisibility,
+  [LEAVE_ICON.APPROVED]: IconCheck,
+  [LEAVE_ICON.REJECTED]: IconClose,
+  [LEAVE_ICON.CANCELLED]: IconBlock,
+};
+
+const getStatusIcon = (state) => LEAVE_ICON_COMPONENTS[getLeaveStatusInfo(state).icon] || null;
+
+// Translated label for a workflow state; falls back to the stored state text.
+const getStatusLabel = (state) => {
+  const { labelKey } = getLeaveStatusInfo(state);
+  return labelKey ? t(`user.leaves.state.${labelKey}`) : state;
+};
+
+const getRespondLabel = (state) => {
+  const { respondKey } = getLeaveStatusInfo(state);
+  return respondKey ? t(`user.leaves.state.${respondKey}`) : "";
+};
+
 const triggerBack = () => {
-  router.push("/home");
+  router.canGoBack() ? router.back() : router.push("/app/dashboard");
 };
 
 const changeType = (e) => {
@@ -171,7 +197,7 @@ const isToDatePickerOpen = shallowRef(false);
 // Cache TTL — skip API call if data is < 5 minutes old
 const CACHE_TTL = 5 * 60 * 1000;
 
-const fetchLeaves = async ({ isInitial } = {}) => {
+const fetchLeaves = async ({ isInitial, keepOnError } = {}) => {
   const fromDate = dayjs(selectedDates.value.start).format("YYYY-MM-DD");
   const toDate = dayjs(selectedDates.value.end).format("YYYY-MM-DD");
   const leaveType = selectedLeaveType.value;
@@ -219,21 +245,50 @@ const fetchLeaves = async ({ isInitial } = {}) => {
     userStore.lastLeavesFetch = Date.now();
   } catch (error) {
     showErrorToast(error?.data?.message, error?.data?.error, error?.data?.status_code);
-    myLeaves.value = [];
-    leavesReportsTo.value = [];
+    // A pull to refresh that fails keeps the list the user already has.
+    if (!keepOnError) {
+      myLeaves.value = [];
+      leavesReportsTo.value = [];
+    }
   } finally {
     isOpenDatePicker.value = false;
   }
 };
 
+const leaveBalances = ref([]);
+const fetchLeaveBalances = async () => {
+  try {
+    const { data } = await leave.balance({ employee_id: userStore.user?.employee_id });
+    leaveBalances.value = Object.entries(data.data || {}).map(([type, balance]) => ({
+      type,
+      remaining: balance.remaining_leaves,
+    }));
+  } catch (error) {
+    leaveBalances.value = [];
+    // 404 means no allocation this period: the list shows no chips.
+    if (error?.data?.status_code !== 404) {
+      showErrorToast(error?.data?.message, error?.data?.error, error?.data?.status_code);
+    }
+  }
+};
+
 onIonViewWillEnter(async () => {
-  await Promise.all([fetchLeaves({ isInitial: true }), fetchLeaveTypes()]);
+  await Promise.all([fetchLeaves({ isInitial: true }), fetchLeaveTypes(), fetchLeaveBalances()]);
 });
+
+// Without isInitial the cache is skipped.
+const handleRefresh = async (event) => {
+  try {
+    await fetchLeaves({ keepOnError: true });
+  } finally {
+    event.target.complete();
+  }
+};
 </script>
 
 <template>
   <ion-page>
-    <ion-content class="ion-padding leaves-page">
+    <ion-header class="ion-no-border">
       <PageHeader
         class="leaves-page-header"
         :title="$t('user.leaves.leaves')"
@@ -241,6 +296,11 @@ onIonViewWillEnter(async () => {
         @open-filters="openFilter = true"
         @click-back="triggerBack"
       />
+    </ion-header>
+    <ion-content class="ion-padding leaves-page">
+      <ion-refresher slot="fixed" @ionRefresh="handleRefresh($event)">
+        <ion-refresher-content></ion-refresher-content>
+      </ion-refresher>
 
       <div class="leaves-page-switcher-wrapper">
         <ion-segment
@@ -268,40 +328,39 @@ onIonViewWillEnter(async () => {
         </ion-segment>
       </div>
 
+      <div
+        v-if="showTypeLeaves === LEAVE_RESPONSE_TYPE.MY_LEAVE && leaveBalances.length"
+        class="leaves-balance"
+      >
+        <p class="leaves-balance-title">
+          {{ $t("user.leaves.balance_title") }}
+        </p>
+        <div class="leaves-balance-chips">
+          <ion-chip
+            v-for="balance in leaveBalances"
+            :key="balance.type"
+            class="leaves-balance-chip"
+          >
+            {{ balance.type }}: {{ balance.remaining }}
+          </ion-chip>
+        </div>
+      </div>
+
       <div class="leaves-wrapper">
         <ion-row
           v-for="leave in leaves"
           :key="leave.name"
-          @click="router.push(`/leaves/${leave.name}`)"
+          @click="router.push(`/app/leave-application/${leave.name}`)"
           class="leaves ion-align-items-center ion-justify-content-between"
         >
           <ion-row class="leaves-content ion-align-items-center">
             <ion-col size="3">
               <div v-if="leave.workflow_state" class="leaves-icon-wrapper">
-                <IconAccountClock
-                  v-if="leave.workflow_state === LEAVE_STATUS.OPEN"
+                <component
+                  :is="getStatusIcon(leave.workflow_state)"
+                  v-if="getStatusIcon(leave.workflow_state)"
                   class="leaves-icon"
-                  :class="`leaves-status__${leave.workflow_state}`"
-                />
-                <IconCheck
-                  v-if="leave.workflow_state === LEAVE_STATUS.APPROVED"
-                  class="leaves-icon"
-                  :class="`leaves-status__${leave.workflow_state}`"
-                />
-                <IconClose
-                  v-if="leave.workflow_state === LEAVE_STATUS.REJECTED"
-                  class="leaves-icon"
-                  :class="`leaves-status__${leave.workflow_state}`"
-                />
-                <IconVisibility
-                  v-if="leave.workflow_state === LEAVE_STATUS.PENDING"
-                  class="leaves-icon"
-                  :class="`leaves-status__${leave.workflow_state}`"
-                />
-                <IconBlock
-                  v-if="leave.workflow_state === LEAVE_STATUS.CANCELLED"
-                  class="leaves-icon"
-                  :class="`leaves-status__${leave.workflow_state}`"
+                  :class="leaveStatusClass(leave.workflow_state)"
                 />
                 <p class="leaves-type">
                   {{
@@ -314,10 +373,16 @@ onIonViewWillEnter(async () => {
             </ion-col>
             <div class="leaves-content-wrapper">
               <p class="leaves-label-white">
-                <span :class="`leaves-status__${leave.workflow_state}`">{{
-                  leave.workflow_state
+                <span :class="leaveStatusClass(leave.workflow_state)">{{
+                  getStatusLabel(leave.workflow_state)
                 }}</span>
                 - {{ leave.name }}
+              </p>
+              <p
+                v-if="getRespondLabel(leave.workflow_state)"
+                class="leaves-label-white leaves-status__Pending"
+              >
+                {{ getRespondLabel(leave.workflow_state) }}
               </p>
               <p class="leaves-label-white">
                 <span class="leaves-label"
@@ -361,7 +426,7 @@ onIonViewWillEnter(async () => {
         </ion-row>
       </div>
 
-      <ion-button class="leaves-add-button" @click="router.push('/leaves/add')">
+      <ion-button class="leaves-add-button" @click="router.push('/app/leave-application/new')">
         <IconPlus />
         <ion-text>
           <p class="leaves-add-button-label">
@@ -548,10 +613,7 @@ onIonViewWillEnter(async () => {
   }
 
   &-header {
-    position: sticky;
-    top: 0;
     padding: 0 15px;
-    z-index: 1;
     background: #191c1d;
   }
 }
@@ -645,6 +707,25 @@ onIonViewWillEnter(async () => {
   p:not(:first-child) {
     margin-top: 4px;
   }
+}
+
+.leaves-balance {
+  margin-bottom: 12px;
+}
+
+.leaves-balance-title {
+  margin: 0 0 4px;
+  font-weight: 600;
+}
+
+.leaves-balance-chips {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.leaves-balance-chip {
+  max-width: 100%;
+  white-space: normal;
 }
 
 .leaves-filter-modal {

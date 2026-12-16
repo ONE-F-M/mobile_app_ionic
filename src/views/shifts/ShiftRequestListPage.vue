@@ -16,7 +16,7 @@ import {
   IonCheckbox,
   IonSpinner,
 } from "@ionic/vue";
-import LeavesHeader from "@/components/leaves/Header.vue";
+import LeavesHeader from "@/components/common/PageHeader.vue";
 import { computed, ref, shallowRef } from "vue";
 
 import IconPlus from "@/components/icon/Plus.vue";
@@ -150,7 +150,7 @@ const applyFilters = async () => {
 };
 
 const triggerBack = () => {
-  router.push("/dashboard");
+  router.push("/app/dashboard");
 };
 
 
@@ -207,7 +207,7 @@ onIonViewWillEnter(async () => {
           v-else
           v-for="shift in filteredShifts"
           :key="shift.name"
-          @click="router.push(`/shifts/${shift.name}`)"
+          @click="router.push(`/app/shift-request/${shift.name}`)"
           class="shifts ion-align-items-center ion-justify-content-between"
         >
           <ion-row class="shifts-content ion-align-items-center">
@@ -263,7 +263,7 @@ onIonViewWillEnter(async () => {
         </ion-row>
       </div>
 
-      <ion-button class="shifts-add-button" @click="router.push('/shifts/add')">
+      <ion-button class="shifts-add-button" @click="router.push('/app/shift-request/new')">
         <IconPlus />
         <ion-text>
           <p class="shifts-add-button-label">

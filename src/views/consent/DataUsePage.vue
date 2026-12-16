@@ -15,7 +15,7 @@ const nextPath = () => {
   const next = route.query.next;
   return typeof next === "string" && next.startsWith("/") && !next.startsWith("//")
     ? next
-    : "/dashboard";
+    : "/app/dashboard";
 };
 
 const accept = async () => {
@@ -24,7 +24,7 @@ const accept = async () => {
 };
 
 const decline = () => {
-  router.replace("/dashboard");
+  router.replace("/app/dashboard");
 };
 </script>
 

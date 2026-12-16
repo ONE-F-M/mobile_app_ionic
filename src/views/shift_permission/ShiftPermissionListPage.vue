@@ -64,7 +64,7 @@ const changeView = (e) => {
 };
 
 const triggerBack = () => {
-  router.push("/home");
+  router.push("/app");
 };
 
 // Filter: the same bottom sheet as the Leave list, posted date range first.
@@ -216,7 +216,7 @@ onIonViewWillEnter(fetchRequests);
           v-for="request in requests"
           :key="request.name"
           class="leaves ion-align-items-center ion-justify-content-between"
-          @click="router.push(`/shift-permission/${request.name}`)"
+          @click="router.push(`/app/shift-permission/${request.name}`)"
         >
           <ion-row class="leaves-content ion-align-items-center">
             <ion-col size="3">
@@ -275,7 +275,7 @@ onIonViewWillEnter(fetchRequests);
         </ion-row>
       </div>
 
-      <ion-button class="leaves-add-button" @click="router.push('/shift-permission/add')">
+      <ion-button class="leaves-add-button" @click="router.push('/app/shift-permission/new')">
         <IconPlus />
         <ion-text>
           <p class="leaves-add-button-label">{{ $t("user.shift_permission.new_request") }}</p>

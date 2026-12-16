@@ -22,6 +22,11 @@ export default {
     id: "معرّف غير صحيح",
     password: "كلمة مرور غير صحيحة",
     password_mismatch: "خطأ في التحقق من كلمة المرور",
+    weak_password: "كلمة المرور هذه ضعيفة جدًا. يرجى اختيار كلمة مرور أقوى",
+  },
+  hint: {
+    password_strength:
+      "استخدم 8 أحرف على الأقل مع مزيج من الحروف والأرقام والرموز",
   },
   placeholder: {
     id: "هوية شخصية",
@@ -29,8 +34,11 @@ export default {
   },
   action: {
     next: "التالي",
-    verify: "تحقق من",
-    continue: "يكمل",
+    verify: "تحقق",
+    continue: "متابعة",
+    show_password: "إظهار كلمة المرور",
+    hide_password: "إخفاء كلمة المرور",
+    use_different_id: "استخدام معرّف آخر",
   },
   otp_method: {
     email: "بريد الالكتروني",

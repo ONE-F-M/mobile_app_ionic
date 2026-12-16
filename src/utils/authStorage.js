@@ -2,12 +2,14 @@ import { Capacitor, CapacitorCookies } from "@capacitor/core";
 import { Preferences } from "@capacitor/preferences";
 
 const SESSION_KEYS = ["auth", "user"];
+// Read at start but not wiped on logout: the chosen language and the last employee ID.
+const LOADED_KEYS = [...SESSION_KEYS, "lang", "lastEmployeeId"];
 const isNative = Capacitor.getPlatform() !== "web";
 const snapshot = {};
 
 const loadSnapshot = async () => {
   try {
-    for (const key of SESSION_KEYS) {
+    for (const key of LOADED_KEYS) {
       const { value } = await Preferences.get({ key });
       if (value !== null) snapshot[key] = value;
     }

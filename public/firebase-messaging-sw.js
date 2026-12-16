@@ -31,7 +31,7 @@ self.addEventListener('notificationclick', (event) => {
     } catch (e) {
       clickUrl = null;
     }
-    if (!clickUrl) clickUrl = new URL('/notification', self.location.origin).href;
+    if (!clickUrl) clickUrl = new URL('/app/notification', self.location.origin).href;
 
     event.waitUntil(
       clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {

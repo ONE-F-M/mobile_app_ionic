@@ -4,4 +4,5 @@
     <string name="title_activity_main">ONE FM</string>
     <string name="package_name">com.onefacilitiesmanagement.android.app</string>
     <string name="custom_url_scheme">com.onefacilitiesmanagement.android.app</string>
+    <string name="asset_statements" translatable="false">[{\"include\": \"https://mobile.one-fm.com/.well-known/assetlinks.json\"}]</string>
 </resources>
