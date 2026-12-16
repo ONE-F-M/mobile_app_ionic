@@ -1,6 +1,7 @@
 import { checkmarkOutline, closeOutline } from "ionicons/icons";
 import { useI18n } from "vue-i18n";
 import { toastController } from "@ionic/vue";
+import { isOffline } from "@/composable/useNetworkStatus.js";
 
 // Error toasts currently on screen, keyed by title and message, so that
 // several callers reporting the same error at once show it only once.
@@ -17,6 +18,7 @@ export const useCustomToast = () => {
   const { t } = useI18n();
 
   const showErrorToast = async (message, error, statusCode, duration = null) => {
+    if (isOffline()) return;
     let errStr = null;
     if (typeof error === 'string') {
       errStr = error;

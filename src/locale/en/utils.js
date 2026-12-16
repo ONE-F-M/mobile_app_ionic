@@ -63,6 +63,7 @@ export default {
   update: "Update",
   later: "Later",
   offline: "No internet connection",
+  unexpected_error: "An unexpected error occurred.",
   request_timeout: {
     title: "Request timed out",
     message: "Check your connection and try again",
