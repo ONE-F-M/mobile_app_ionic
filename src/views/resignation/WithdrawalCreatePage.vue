@@ -151,7 +151,7 @@ const supervisorLoading = ref(false);
 const hasPendingWithdrawal = computed(() => isWithdrawalPending(resignationStore.activeResignation));
 
 const triggerBack = () => {
-  router.canGoBack() ? router.back() : router.push("/resignation");
+  router.canGoBack() ? router.back() : router.push("/app/employee-resignation");
 };
 
 const { attachment, takePhoto, clearAttachment } = useFileAttachment();

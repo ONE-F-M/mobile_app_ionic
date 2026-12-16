@@ -1,7 +1,10 @@
 <script setup>
 import {
   IonContent,
+  IonHeader,
   IonPage,
+  IonRefresher,
+  IonRefresherContent,
   onIonViewDidEnter,
   useIonRouter,
 } from "@ionic/vue";
@@ -28,7 +31,7 @@ const visibleServices = computed(() =>
 
 const logout = () => {
   userStore.logout();
-  router.push("/");
+  router.push("/app/select-language");
 };
 
 if (!userStore.user || !userStore.token) {
@@ -42,14 +45,17 @@ const goToServicePage = (service) => {
   }
 };
 
-const fetchServices = async () => {
+const fetchServices = async ({ keepOnError = false } = {}) => {
   try {
     const { data } = await configuration.getUserServices();
 
     services.value = data.data.service_detail;
   } catch (error) {
     showErrorToast(error?.data?.message, error, error?.status || error?.data?.status_code);
-    services.value = [];
+    // A pull to refresh that fails keeps the services already on screen.
+    if (!keepOnError) {
+      services.value = [];
+    }
   }
 };
 
@@ -79,25 +85,42 @@ const refreshDataIfNeeded = async () => {
   if (now - userStore.lastGeolocationFetch > cacheTimeout) {
     userStore.prefetchGeolocation(employeeId);
   }
-
-  // Stock Entry Prefetch (Last fetch timestamp is in its own store)
-  const stockEntryStore = (await import("@/store/stock_entry")).useStockEntryStore();
-  if (!stockEntryStore.lastFetch || now - stockEntryStore.lastFetch > cacheTimeout) {
-    userStore.prefetchStockEntries(employeeId);
-  }
 };
 
 onIonViewDidEnter(() => {
   fetchServices();
   refreshDataIfNeeded();
 });
+
+// Calls the fetches directly to skip the cache timeouts in refreshDataIfNeeded.
+const handleRefresh = async (event) => {
+  try {
+    const employeeId = userStore.user?.employee_id;
+    const tasks = [fetchServices({ keepOnError: true })];
+    if (employeeId) {
+      tasks.push(
+        userStore.prefetchCheckins(employeeId),
+        userStore.prefetchLeaves(employeeId),
+        userStore.prefetchShifts(employeeId)
+      );
+    }
+    await Promise.all(tasks);
+  } finally {
+    event.target.complete();
+  }
+};
 </script>
 
 <template>
   <ion-page>
-    <ion-content class="ion-padding user-home-page">
+    <ion-header class="ion-no-border ion-padding-horizontal">
       <Header>{{ $t("user.home.title") }}</Header>
-      
+    </ion-header>
+    <ion-content class="ion-padding user-home-page">
+      <ion-refresher slot="fixed" @ionRefresh="handleRefresh($event)">
+        <ion-refresher-content></ion-refresher-content>
+      </ion-refresher>
+
       <div class="services">
         <div
           v-for="service in visibleServices"

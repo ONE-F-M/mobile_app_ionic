@@ -6,6 +6,7 @@ import {
   IonSelect,
   IonSelectOption,
   IonButton,
+  IonToggle,
   createAnimation,
   IonModal,
   useIonRouter,
@@ -32,9 +33,13 @@ import { usePushRegistration } from "@/composable/usePushRegistration";
 import { Capacitor } from '@capacitor/core';
 import { useFileAttachment } from "@/composable/useFileAttachment";
 import { useDebugMenu } from "@/composable/useDebugMenu";
+import { useConfirmAlert } from "@/composable/useConfirmAlert";
 import { resizeDataUrl } from "@/utils/resizeImage.js";
+import authApi from "@/api/authentication";
+import { getBiometricChoice, setBiometricChoice, strongBiometryAvailable } from "@/utils/biometricSession";
 
 const { pickPhoto } = useFileAttachment();
+const { showConfirm } = useConfirmAlert();
 
 const { t } = useI18n();
 
@@ -140,12 +145,24 @@ const onSetImageClick = async (event) => {
   }
 };
 
+const openChangePassword = () => {
+  router.push("/app/profile/change-password");
+};
+
 const changeLanguage = (lang) => {
   langStore.setLang(lang);
   window.location.reload();
 };
 
 const logout = async () => {
+  const confirmed = await showConfirm(
+    t("user.profile.logout_confirm.header"),
+    t("user.profile.logout_confirm.message"),
+    t("user.profile.logout"),
+    t("user.profile.logout_confirm.cancel")
+  );
+  if (!confirmed) return;
+
   // Before logout: the backend call needs the session logout() clears.
   try {
     await unregister();
@@ -153,9 +170,28 @@ const logout = async () => {
     console.warn("Push unregistration failed:", error);
   }
 
+  try {
+    await authApi.logout();
+  } catch (error) {
+    console.error("Server sign-out failed:", error?.status);
+  }
+
   userStore.logout();
 
-  router.navigate("/", "root");
+  router.navigate("/app/employee-id", "root");
+};
+
+const biometricAvailable = ref(false);
+const biometricOn = ref(false);
+
+const loadBiometricState = async () => {
+  biometricAvailable.value = await strongBiometryAvailable();
+  biometricOn.value = (await getBiometricChoice()) === "on";
+};
+
+const toggleBiometrics = async (event) => {
+  await setBiometricChoice(event.detail.checked ? "on" : "off");
+  biometricOn.value = event.detail.checked;
 };
 
 const getUserDetails = async () => {
@@ -181,6 +217,7 @@ const getUserDetails = async () => {
 };
 
 onIonViewWillEnter(async () => {
+  loadBiometricState();
   await getUserDetails();
 });
 
@@ -330,6 +367,25 @@ onIonViewWillEnter(async () => {
                 </ion-select-option>
               </ion-select>
             </div>
+
+            <button
+              type="button"
+              class="change-password-row body-large text-dark-tint"
+              @click="openChangePassword"
+            >
+              <span>{{ $t("user.profile.change_password.row") }}</span>
+              <ion-icon class="row-chevron" :icon="chevronForwardOutline" />
+            </button>
+
+            <ion-toggle
+              v-if="biometricAvailable"
+              class="biometric-row body-large text-dark-tint"
+              justify="space-between"
+              :checked="biometricOn"
+              @ion-change="toggleBiometrics"
+            >
+              {{ $t("user.profile.biometric") }}
+            </ion-toggle>
           </div>
         </div>
 
@@ -557,6 +613,33 @@ onIonViewWillEnter(async () => {
     &::part(text) {
       display: none;
     }
+  }
+}
+
+.biometric-row {
+  width: 100%;
+  padding: 12px 0;
+}
+
+.change-password-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 12px 0;
+  background: none;
+  border: 0;
+  font-family: "Roboto", sans-serif;
+  color: inherit;
+  text-align: start;
+
+  .row-chevron {
+    width: 17px;
+    height: 17px;
+  }
+
+  [dir="rtl"] & .row-chevron {
+    transform: rotate(180deg);
   }
 }
 

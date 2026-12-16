@@ -123,7 +123,7 @@ const fetchItems = async () => {
 
 /** Back to whichever tile opened this, falling back to the home tab. */
 const triggerBack = () => {
-  router.canGoBack() ? router.back() : router.push("/dashboard");
+  router.canGoBack() ? router.back() : router.push("/app/dashboard");
 };
 
 const addRow = () => rows.push(blankRow());

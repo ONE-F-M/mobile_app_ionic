@@ -1,6 +1,7 @@
 <script setup>
 import {
   IonContent,
+  IonHeader,
   IonButton,
   IonText,
   IonPage,
@@ -9,6 +10,8 @@ import {
   IonSkeletonText,
   useIonRouter,
   onIonViewWillEnter,
+  IonRefresher,
+  IonRefresherContent,
 } from "@ionic/vue";
 
 import IconPlus from "@/components/icon/Plus.vue";
@@ -46,10 +49,12 @@ const availableShifts = computed(() =>
   currentShifts.value.filter((shift) => !shift?.is_completed)
 );
 
-const dateRange = ref({
+const defaultRange = () => ({
   start: dayjs().subtract(1, 'month').toDate(),
   end: new Date(),
 });
+
+const dateRange = ref(defaultRange());
 
 // OPTIMIZATION: Incremental rendering — only show 30 items initially,
 // then load more on demand. Avoids rendering 500+ DOM nodes on first paint.
@@ -79,6 +84,10 @@ const getErrorMessage = (error) => {
 const fetchCheckinList = async (defaults = {}) => {
   const { isInitial, ...requestParams } = defaults;
   const isInitialLoad = isInitial;
+
+  if (!dateRange.value?.start || !dateRange.value?.end) {
+    dateRange.value = defaultRange();
+  }
 
   const fromDate = dayjs(dateRange.value.start).format("YYYY-MM-DD");
   const toDate = dayjs(dateRange.value.end).format("YYYY-MM-DD");
@@ -134,7 +143,7 @@ const refreshLocationAndShifts = async () => {
   if (isDeterminingLocation.value) return;
   // The location prompt must not appear before the worker has seen the data-use notice.
   if (!(await hasDataUseConsent())) {
-    router.replace({ path: "/data-use", query: { next: "/checkin" } });
+    router.replace({ path: "/app/data-use", query: { next: "/app/employee-checkin" } });
     return;
   }
   isDeterminingLocation.value = true;
@@ -179,8 +188,7 @@ const refreshLocationAndShifts = async () => {
 // --- Lifecycle ---
 
 onIonViewWillEnter(() => {
-  dateRange.value.start = dayjs().subtract(1, 'month').toDate();
-  dateRange.value.end = new Date();
+  dateRange.value = defaultRange();
 
   fetchCheckinList({
     from_date: dayjs().subtract(1, 'month').format("YYYY-MM-DD"),
@@ -193,8 +201,10 @@ onIonViewWillEnter(() => {
   setTimeout(() => refreshLocationAndShifts(), 300);
 });
 
-onMounted(() => {
-  App.addListener('appStateChange', async ({ isActive }) => {
+let appStateListener;
+
+onMounted(async () => {
+  appStateListener = await App.addListener('appStateChange', async ({ isActive }) => {
     if (isActive) {
       fetchCheckinList({
         from_date: dayjs().subtract(1, 'month').format("YYYY-MM-DD"),
@@ -207,21 +217,35 @@ onMounted(() => {
 });
 
 onBeforeUnmount(() => {
-  App.removeAllListeners();
+  appStateListener?.remove();
 });
 
 const openDatePicker = () => {
   isOpenDatePicker.value = true;
 };
+
+// Without isInitial the cache is skipped.
+const handleRefresh = async (event) => {
+  try {
+    await fetchCheckinList();
+  } finally {
+    event.target.complete();
+  }
+};
 </script>
 
 <template>
   <ion-page>
-    <ion-content class="checkin-page">
+    <ion-header class="ion-no-border">
       <CheckinHeader
         class="checkin-page-header"
         @open-date-picker="openDatePicker"
       />
+    </ion-header>
+    <ion-content class="checkin-page">
+      <ion-refresher slot="fixed" @ionRefresh="handleRefresh($event)">
+        <ion-refresher-content></ion-refresher-content>
+      </ion-refresher>
 
       <CheckinBanner :message="blockerMessage" />
 
@@ -296,6 +320,7 @@ const openDatePicker = () => {
         :lang="langStore.lang"
         :is-open="isOpenDatePicker"
         v-model="dateRange"
+        range
         @cancel="isOpenDatePicker = false"
         @ok="() => fetchCheckinList()"
       />
@@ -310,7 +335,7 @@ const openDatePicker = () => {
             v-for="(shift, index) in availableShifts"
             :key="index"
             class="checkin-add-button"
-            @click="router.push({ path: '/checkin/geolocation', query: { shift: shift.name, log_type: shift.log_type } })"
+            @click="router.push({ path: '/app/employee-checkin/new', query: { shift: shift.name, log_type: shift.log_type } })"
           >
             <IconPlus />
             <ion-text>
@@ -338,9 +363,6 @@ p { margin: 0; }
   --padding-end: 15px;
 
   &-header {
-    position: sticky;
-    top: 0;
-    z-index: 1;
     background: #191c1d;
   }
   &-table-wrapper { margin: 22px -4px 0; }

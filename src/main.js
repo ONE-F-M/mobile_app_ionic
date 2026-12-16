@@ -49,6 +49,40 @@ import "./theme/global.scss";
 // http.service is imported before the router exists, so hand it over here.
 setRouter(router);
 
+// A page opened before a deploy asks for screen files that no longer exist.
+// Reload once (never in a loop) so the user gets the new build.
+const CHUNK_LOAD_ERROR =
+  /Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module|Unable to preload CSS/i;
+const CHUNK_RELOAD_KEY = "onefm-chunk-reload-at";
+const CHUNK_RELOAD_WINDOW_MS = 10000;
+
+const isChunkLoadError = (error) => CHUNK_LOAD_ERROR.test(String((error && error.message) || error || ""));
+
+const reloadOnce = (url) => {
+  let last = 0;
+  try {
+    last = Number(sessionStorage.getItem(CHUNK_RELOAD_KEY)) || 0;
+  } catch (e) {
+    // sessionStorage unavailable: fall through and reload once per call.
+  }
+  if (Date.now() - last < CHUNK_RELOAD_WINDOW_MS) return;
+  try {
+    sessionStorage.setItem(CHUNK_RELOAD_KEY, String(Date.now()));
+  } catch (e) {
+    // ignore
+  }
+  window.location.assign(url);
+};
+
+router.onError((error, to) => {
+  if (isChunkLoadError(error)) reloadOnce(router.resolve(to).href);
+});
+
+window.addEventListener("vite:preloadError", (event) => {
+  // setTimeout 0 lets the router handler run first for screen changes.
+  if (isChunkLoadError(event.payload)) setTimeout(() => reloadOnce(window.location.href), 0);
+});
+
 /* Plugins CSS styles */
 // REMOVED: v-calendar/style.css — now imported locally in Datepicker.vue
 const app = createApp(App);
@@ -91,37 +125,27 @@ app.use(i18n);
 
 const isWeb = Capacitor.getPlatform() === "web";
 
-router.isReady().then(async () => {
-  try {
-    if (isWeb) {
-      const { registerServiceWorker } = await import("@/services/serviceWorker");
-      const { getFirebaseMessaging } = await import("@/services/firebase");
-      await registerServiceWorker();
-      await getFirebaseMessaging();
-    }
-  } catch (e) {
-    if (e?.message?.includes?.('apiKey')) {
-      console.warn("Dev mode: Skipping Firebase/SW initialization due to missing environment keys.");
-    } else {
-      console.warn("Firebase/SW initialization failed:", e);
-      window.__PUSH_NOTIFICATIONS_DISABLED__ = true;
-    }
-  } finally {
-    // ALWAYS mount the app, even if Firebase fails
-    app.mount("#app");
-    SplashScreen.hide().catch((err) => console.warn("Could not hide the splash screen:", err));
-    if (webViewTooOld) {
-      captureMessage("webview_too_old", { level: "warning", tags: { webview_major: String(webViewMajor(navigator.userAgent)) } });
-      showWebViewGate(i18n.global.t, navigator.userAgent);
-    }
+router.isReady().then(() => {
+  // Mount first: the first screen never waits for Firebase.
+  app.mount("#app");
+  SplashScreen.hide().catch((err) => console.warn("Could not hide the splash screen:", err));
+  if (webViewTooOld) {
+    captureMessage("webview_too_old", { level: "warning", tags: { webview_major: String(webViewMajor(navigator.userAgent)) } });
+    showWebViewGate(i18n.global.t, navigator.userAgent);
+  }
+
+  // Background web push setup; resolves to null on browsers without web push support.
+  if (isWeb) {
+    import("@/services/firebase")
+      .then(({ getFirebaseMessaging }) => getFirebaseMessaging())
+      .catch((err) => console.warn("Firebase messaging setup failed:", err));
+  }
+
+  // Production web only: register the PWA worker and reload once when a new one takes over.
+  if (isWeb && import.meta.env.PROD) {
+    import("@/services/pwaUpdate")
+      .then(({ registerPwaWorker }) => registerPwaWorker())
+      .catch((err) => console.warn("PWA worker setup failed:", err));
   }
 });
-
-if (isWeb) {
-  Promise.all([import("@/services/serviceWorker"), import("@/services/firebase")])
-    .then(([{ registerServiceWorker }, { getFirebaseMessaging }]) =>
-      registerServiceWorker().then(() => getFirebaseMessaging())
-    )
-    .catch((err) => console.warn('Background init failed:', err));
-}
 

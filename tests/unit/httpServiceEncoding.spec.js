@@ -11,6 +11,10 @@ vi.mock("@/store/user.js", () => ({
   useUserStore: () => ({ token: "", refreshToken: "" }),
 }));
 
+vi.mock("@/store/lang", () => ({
+  useLangStore: () => ({ lang: "en" }),
+}));
+
 const base64 = "AB+/cd+ef==";
 
 const send = async (data, headers) => {

@@ -20,12 +20,10 @@
         />
 
         <template v-if="!isTerminalView">
-          <!-- Correction Flow Container -->
-          <div v-if="displayResignation.workflow_state === 'Pending Relieving Date Correction'" class="correction-container">
-            <ion-button expand="block" shape="round" color="warning" @click="router.push('/resignation/correct')" class="action-btn" style="margin-inline: 16px;">
-              <BilingualText tag="span" tKey="resignation.action.correct" fallback="Submit Date Correction" />
-            </ion-button>
-          </div>
+          <ResignationRecordForm
+            :resignation="displayResignation"
+            @applied="refreshResignation"
+          />
 
           <!-- Pending Action Banners -->
           <div v-if="hasPendingWithdrawal" class="ion-padding" style="text-align: center; color: var(--ion-color-danger); font-weight: 500;">
@@ -37,7 +35,7 @@
 
           <div class="tracker-actions" v-else-if="canWithdraw">
             <ion-button
-              v-if="displayResignation.workflow_state === 'Approved'"
+              v-if="canChangeDate"
               expand="block"
               shape="round"
               color="warning"
@@ -92,31 +90,21 @@
           <ion-col size="12">
             <BilingualText
               tag="p"
-              class="leaves-create-label leaves-create-label__required"
-              :class="{ 'text-danger': errors.resignationInitiationDate }"
+              class="leaves-create-label"
               tKey="resignation.resignation_initiation_date"
-              fallback="Resignation Initiation Date"
+              fallback="Resignation Effective Date"
             />
-            <div id="open-initiation-modal" class="date-selector">
-              <ion-input
-                fill="outline"
-                readonly
-                :value="formattedInitiationDate || $t('resignation.click_to_select', 'Click to select date')"
-                class="readonly-input"
-              >
-                <ion-icon slot="start" :icon="calendarOutline"></ion-icon>
-              </ion-input>
-            </div>
-
-            <ion-popover trigger="open-initiation-modal" :keep-contents-mounted="true" class="custom-calendar-popover">
-              <ion-datetime
-                presentation="date"
-                v-model="resignationInitiationDate"
-                class="brighter-calendar"
-                color="primary"
-                @ionChange="closeCalendarPopover"
-              ></ion-datetime>
-            </ion-popover>
+            <ion-input
+              fill="outline"
+              readonly
+              :value="formattedInitiationDate"
+              class="readonly-input"
+            >
+              <ion-icon
+                slot="start"
+                :icon="calendarOutline"
+              ></ion-icon>
+            </ion-input>
           </ion-col>
         </ion-row>
 
@@ -124,32 +112,27 @@
           <ion-col size="12">
             <BilingualText
               tag="p"
-              class="leaves-create-label leaves-create-label__required"
-              :class="{ 'text-danger': errors.relievingDate }"
+              class="leaves-create-label"
               tKey="resignation.requested_relieving_date"
-              fallback="Requested Relieving Date"
+              fallback="Relieving Date"
             />
-            <div id="open-relieving-modal" class="date-selector">
-              <ion-input
-                fill="outline"
-                readonly
-                :value="formattedRelievingDate || $t('resignation.click_to_select', 'Click to select date')"
-                class="readonly-input"
-              >
-                <ion-icon slot="start" :icon="calendarOutline"></ion-icon>
-              </ion-input>
-            </div>
-
-            <ion-popover trigger="open-relieving-modal" :keep-contents-mounted="true" class="custom-calendar-popover">
-              <ion-datetime
-                presentation="date"
-                v-model="relievingDate"
-                :min="minDate"
-                class="brighter-calendar"
-                color="primary"
-                @ionChange="closeCalendarPopover"
-              ></ion-datetime>
-            </ion-popover>
+            <ion-input
+              fill="outline"
+              readonly
+              :value="formattedRelievingDate"
+              class="readonly-input"
+            >
+              <ion-icon
+                slot="start"
+                :icon="calendarOutline"
+              ></ion-icon>
+            </ion-input>
+            <BilingualText
+              tag="p"
+              class="dates-fixed-note"
+              tKey="resignation.dates_fixed_note"
+              fallback="Set automatically: the effective date is the day you submit, and the relieving date is 90 days later."
+            />
           </ion-col>
         </ion-row>
 
@@ -196,7 +179,7 @@
           :disabled="isLoading || supervisorLoading"
         >
           <ion-spinner v-if="isLoading" name="crescent"></ion-spinner>
-          <BilingualText v-else tag="span" tKey="resignation.submit_resignation" fallback="Submit Resignation" />
+          <BilingualText v-else tag="span" tKey="resignation.save_resignation" fallback="Save Resignation" />
         </ion-button>
       </div>
     </ion-content>
@@ -214,15 +197,13 @@ import {
   IonSpinner,
   IonRow,
   IonCol,
-  popoverController,
-  IonPopover,
-  IonDatetime,
   IonIcon
 } from "@ionic/vue";
 import { useConfirmAlert } from "@/composable/useConfirmAlert.ts";
 import { calendarOutline, attachOutline } from "ionicons/icons";
 import PageHeader from "@/components/common/PageHeader.vue";
 import ResignationTracker from "@/components/resignation/ResignationTracker.vue";
+import ResignationRecordForm from "@/components/resignation/ResignationRecordForm.vue";
 import BilingualText from "@/components/base/BilingualText.vue";
 import { ref, reactive, computed } from "vue";
 import { useCustomToast } from "@/composable/toast.js";
@@ -230,12 +211,12 @@ import resignation from "@/api/resignation";
 import { useUserStore } from "@/store/user.js";
 import { useResignationStore } from "@/store/resignation.ts";
 import { useFileAttachment } from "@/composable/useFileAttachment.ts";
-import { useNoticePeriod } from "@/composable/useNoticePeriod.ts";
+import { NOTICE_PERIOD_DAYS } from "@/composable/useNoticePeriod.ts";
 import useDateHelper from "@/composable/useDateHelper.ts";
 import { useI18n } from "vue-i18n";
 import { useSecondaryLanguage } from "@/composable/useSecondaryLanguage";
 import { useRoute } from "vue-router";
-import { canWithdrawResignation, isWithdrawalPending } from "@/utils/resignationConstants";
+import { canRequestDateChange, canWithdrawResignation, isWithdrawalPending } from "@/utils/resignationConstants";
 
 const userStore = useUserStore();
 const resignationStore = useResignationStore();
@@ -244,7 +225,6 @@ const { t } = useI18n();
 const { bilingual, bilingualInline } = useSecondaryLanguage();
 const { showAcknowledge } = useConfirmAlert();
 const { showErrorToast } = useCustomToast();
-const { checkNoticePeriod } = useNoticePeriod();
 const { dayjs } = useDateHelper();
 const router = useIonRouter();
 
@@ -274,49 +254,44 @@ const isTerminalView = computed(() =>
 // way to a submit screen that the backend then rejects.
 const hasPendingWithdrawal = computed(() => isWithdrawalPending(displayResignation.value));
 const canWithdraw = computed(() => canWithdrawResignation(displayResignation.value));
+const canChangeDate = computed(() => canRequestDateChange(displayResignation.value));
 const hasPendingExtension = computed(() => {
   const state = displayResignation.value?.extension_state;
   return !!state && state !== "Approved";
 });
 
 const triggerBack = () => {
-  router.canGoBack() ? router.back() : router.push("/resignation");
+  router.canGoBack() ? router.back() : router.push("/app/employee-resignation");
 };
 
 const goToWithdrawal = () => {
-  router.push("/resignation/withdraw");
+  router.push("/app/employee-resignation-withdrawal/new");
 };
 
 const goToExtension = () => {
-  router.push("/resignation/extend");
+  router.push("/app/employee-resignation-date-adjustment/new");
+};
+
+const refreshResignation = async () => {
+  if (viewedId.value) {
+    await resignationStore.fetchResignationById(viewedId.value);
+  } else {
+    await resignationStore.fetchActiveResignation();
+  }
 };
 
 const createFile = useFileAttachment();
 
 
-const closeCalendarPopover = async () => {
-  const topPopover = await popoverController.getTop();
-  if (topPopover) {
-    topPopover.dismiss();
-  }
-};
-
-const minDate = new Date().toISOString().split('T')[0];
-const resignationInitiationDate = ref(new Date().toISOString().split('T')[0]);
-const relievingDate = ref(new Date().toISOString().split('T')[0]);
 const reasonForExit = ref("");
 
-
-
-const formattedInitiationDate = computed(() => { if (!resignationInitiationDate.value) return ""; return dayjs(resignationInitiationDate.value.split("T")[0], "YYYY-MM-DD").format("DD-MM-YYYY"); });
-
-const formattedRelievingDate = computed(() => { if (!relievingDate.value) return ""; return dayjs(relievingDate.value.split("T")[0], "YYYY-MM-DD").format("DD-MM-YYYY"); });
+// The server sets both dates on submission; these show what they will be.
+const formattedInitiationDate = computed(() => dayjs().format("DD-MM-YYYY"));
+const formattedRelievingDate = computed(() => dayjs().add(NOTICE_PERIOD_DAYS, "day").format("DD-MM-YYYY"));
 
 const errors = reactive({
   proofDocument: false,
   supervisor: false,
-  resignationInitiationDate: false,
-  relievingDate: false,
 });
 const selectedSupervisor = ref("");
 const supervisorSearch = ref("");
@@ -351,16 +326,11 @@ const fetchSupervisor = async (empId) => {
 const validateForm = () => {
   errors.proofDocument = !createFile.attachment.value.base64;
   errors.supervisor = !selectedSupervisor.value;
-  errors.resignationInitiationDate = !resignationInitiationDate.value;
-  errors.relievingDate = !relievingDate.value;
-  return !errors.proofDocument && !errors.supervisor && !errors.resignationInitiationDate && !errors.relievingDate;
+  return !errors.proofDocument && !errors.supervisor;
 };
 
 const clearForm = () => {
   createFile.clearAttachment();
-    const baseIso = new Date().toISOString().split('T')[0];
-  resignationInitiationDate.value = baseIso;
-  relievingDate.value = baseIso;
   reasonForExit.value = "";
   isLineManager.value = false;
 };
@@ -371,8 +341,6 @@ const submitData = async () => {
     const data = {
       employee_id: userStore.user?.employee_id,
       supervisor: selectedSupervisor.value,
-      resignation_initiation_date: resignationInitiationDate.value ? resignationInitiationDate.value.split('T')[0] : "",
-      relieving_date: relievingDate.value ? relievingDate.value.split('T')[0] : "",
       reason_for_exit: reasonForExit.value,
       attachment: {
         attachment_name: createFile.attachment.value.name,
@@ -382,12 +350,12 @@ const submitData = async () => {
     await resignation.createResignation(data);
 
     await showAcknowledge(
-      bilingual(t('resignation.submit_success_title', 'Resignation Submitted'), 'resignation.submit_success_title'),
-      bilingual(t('resignation.submit_success_msg', 'Employee resignation submitted successfully. Please submit the signed resignation letter to the Camp Boss.'), 'resignation.submit_success_msg'),
+      bilingual(t('resignation.save_success_title', 'Resignation Saved'), 'resignation.save_success_title'),
+      bilingual(t('resignation.save_success_msg', 'Your resignation is saved as a draft. Use the button on the next screen to send it for review, then submit the signed resignation letter to the Camp Boss.'), 'resignation.save_success_msg'),
       bilingualInline(t('resignation.acknowledge', 'Acknowledge'), 'resignation.acknowledge')
     );
     clearForm();
-    triggerBack();
+    await resignationStore.fetchActiveResignation();
     
   } catch (error) {
     console.error(error);
@@ -402,19 +370,6 @@ const onSubmit = async () => {
   const isValidForm = validateForm();
   if (!isValidForm) return;
 
-  const initStr = resignationInitiationDate.value.split('T')[0];
-  const relStr = relievingDate.value.split('T')[0];
-
-  let isPeriodValid;
-  try {
-    isPeriodValid = await checkNoticePeriod(initStr, relStr);
-  } catch (error) {
-    console.error("Notice period check failed:", error);
-    showErrorToast(null, error?.message);
-    return;
-  }
-  if (!isPeriodValid) return;
-
   await submitData();
 };
 
@@ -427,9 +382,12 @@ onIonViewWillEnter(async () => {
   }
 
   clearForm();
-  if (userStore.user?.employee_id && userStore.token) {
+  // Capture before the first await: a 401 that cannot be refreshed logs the
+  // user out (userStore.user becomes null) while the request is in flight.
+  const employeeId = userStore.user?.employee_id;
+  if (employeeId && userStore.token) {
     await resignationStore.fetchActiveResignation();
-    await fetchSupervisor(userStore.user.employee_id);
+    await fetchSupervisor(employeeId);
   }
 });
 </script>
@@ -483,9 +441,10 @@ onIonViewWillEnter(async () => {
   position: relative;
 }
 
-.date-selector {
-  cursor: pointer;
-  width: 100%;
+.dates-fixed-note {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: var(--ion-color-medium);
 }
 
 .readonly-input {
@@ -513,10 +472,6 @@ onIonViewWillEnter(async () => {
   --border-radius: 8px;
 }
 
-.correction-container {
-  margin-block-start: 16px;
-}
-
 .correction-form {
   margin-block-end: 25px;
 }
@@ -539,22 +494,5 @@ onIonViewWillEnter(async () => {
 
 .submit-btn {
   margin-block-start: 16px;
-}
-
-ion-popover.custom-calendar-popover {
-  --background: #2a2d32;
-  --box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
-  --border-radius: 12px;
-  --width: min(340px, 92vw);
-}
-
-ion-datetime.brighter-calendar {
-  --background: #2a2d32;
-  --background-rgb: 42, 45, 50;
-  --title-color: #ffffff;
-  --color: #ffffff;
-  --wheel-fade-background-rgb: 42, 45, 50;
-  --wheel-highlight-background: rgba(255, 255, 255, 0.08);
-  border-radius: 12px;
 }
 </style>

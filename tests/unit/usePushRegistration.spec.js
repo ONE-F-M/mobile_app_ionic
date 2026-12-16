@@ -29,7 +29,7 @@ vi.mock("@/store/auth", () => {
   return { useAuthStore: () => store };
 });
 const user = { user: null, token: null };
-const KNOWN_ROUTES = ["/leaves/HR-LAP-1", "/checkin", "/notification"];
+const KNOWN_ROUTES = ["/app/leave-application/HR-LAP-1", "/app/employee-checkin", "/app/notification"];
 const router = {
   isReady: vi.fn(async () => {}),
   push: vi.fn(async () => {}),
@@ -56,7 +56,8 @@ const load = async () => {
   const { PushNotifications } = await import("@capacitor/push-notifications");
   const messaging = await import("firebase/messaging");
   const profile = (await import("@/api/profile")).default;
-  return { push: usePushRegistration(), PushNotifications, messaging, profile };
+  const firebaseService = await import("@/services/firebase");
+  return { push: usePushRegistration(), PushNotifications, messaging, profile, firebaseService };
 };
 
 beforeEach(() => {
@@ -90,6 +91,35 @@ describe("usePushRegistration on web", () => {
     const { push, profile } = await load();
     await push.register({ name: "EMP-9" });
     expect(profile.setDeviceIdNotifications).not.toHaveBeenCalled();
+  });
+
+  test("register does nothing, and does not ask permission, when web push is unsupported", async () => {
+    const { push, messaging, profile, firebaseService } = await load();
+    firebaseService.getFirebaseMessaging.mockResolvedValueOnce(null);
+    await push.register({ name: "EMP-9" });
+    expect(globalThis.Notification.requestPermission).not.toHaveBeenCalled();
+    expect(messaging.getToken).not.toHaveBeenCalled();
+    expect(profile.setDeviceIdNotifications).not.toHaveBeenCalled();
+  });
+
+  test("register does nothing when the browser has no Notification API", async () => {
+    delete globalThis.Notification;
+    const { push, messaging, profile } = await load();
+    await push.register({ name: "EMP-9" });
+    expect(messaging.getToken).not.toHaveBeenCalled();
+    expect(profile.setDeviceIdNotifications).not.toHaveBeenCalled();
+  });
+
+  test("unregister skips deleteToken but still clears the backend token when web push is unsupported", async () => {
+    const { push, messaging, profile, firebaseService } = await load();
+    firebaseService.getFirebaseMessaging.mockResolvedValueOnce(null);
+    await push.unregister();
+    expect(messaging.deleteToken).not.toHaveBeenCalled();
+    expect(profile.setDeviceIdNotifications).toHaveBeenCalledWith({
+      fcm_token: "",
+      employee_id: "EMP-1",
+      device_os: "web",
+    });
   });
 
   test("unregister deletes the web token and sends an empty token to clear it", async () => {
@@ -183,8 +213,8 @@ describe("usePushRegistration on native", () => {
     user.token = "token";
     const { push } = await load();
     await push.addListeners();
-    await listeners.pushNotificationActionPerformed({ notification: { data: { url: "/leaves/HR-LAP-1" } } });
-    expect(router.push).toHaveBeenCalledWith("/leaves/HR-LAP-1");
+    await listeners.pushNotificationActionPerformed({ notification: { data: { url: "/app/leave-application/HR-LAP-1" } } });
+    expect(router.push).toHaveBeenCalledWith("/app/leave-application/HR-LAP-1");
   });
 
   test("addListeners alone attaches the tap listener without asking for permission", async () => {
@@ -198,13 +228,13 @@ describe("usePushRegistration on native", () => {
     const { push } = await load();
     const { consumePendingNotificationUrl } = await import("@/composable/usePushRegistration");
     await push.addListeners();
-    await listeners.pushNotificationActionPerformed({ notification: { data: { url: "/checkin" } } });
+    await listeners.pushNotificationActionPerformed({ notification: { data: { url: "/app/employee-checkin" } } });
     expect(router.push).not.toHaveBeenCalled();
 
     user.user = { name: "EMP-9" };
     user.token = "token";
     await consumePendingNotificationUrl();
-    expect(router.push).toHaveBeenCalledWith("/checkin");
+    expect(router.push).toHaveBeenCalledWith("/app/employee-checkin");
   });
 
   test("a tap with an address the app does not know opens the notification list", async () => {
@@ -213,7 +243,7 @@ describe("usePushRegistration on native", () => {
     const { push } = await load();
     await push.addListeners();
     await listeners.pushNotificationActionPerformed({ notification: { data: { url: "/payslip" } } });
-    expect(router.push).toHaveBeenCalledWith("/notification");
+    expect(router.push).toHaveBeenCalledWith("/app/notification");
   });
 
   test("unregister uses the Capacitor plugin", async () => {

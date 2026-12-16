@@ -16,6 +16,7 @@ vi.mock("@ionic/vue", () => {
   const stub = (name) => ({ name, props: ["isOpen"], template: "<div><slot /></div>" });
   return {
     IonContent: stub("IonContent"),
+    IonHeader: stub("IonHeader"),
     IonModal: stub("IonModal"),
     IonPage: stub("IonPage"),
     IonRow: stub("IonRow"),
@@ -32,7 +33,7 @@ vi.mock("@ionic/vue", () => {
 vi.mock("vue-router", () => ({
   useRoute: () => ({
     query: { shift: "HR-SHA-TEST", log_type: "IN" },
-    fullPath: "/checkin/geolocation?shift=HR-SHA-TEST&log_type=IN",
+    fullPath: "/app/employee-checkin/new?shift=HR-SHA-TEST&log_type=IN",
   }),
 }));
 vi.mock("vue-i18n", () => ({ useI18n: () => ({ t: (key) => key }) }));
@@ -111,8 +112,8 @@ describe("CheckinGeolocation.vue", () => {
     await mountPage();
 
     expect(routerReplace).toHaveBeenCalledWith({
-      path: "/data-use",
-      query: { next: "/checkin/geolocation?shift=HR-SHA-TEST&log_type=IN" },
+      path: "/app/data-use",
+      query: { next: "/app/employee-checkin/new?shift=HR-SHA-TEST&log_type=IN" },
     });
     expect(getCurrentPositionSafe).not.toHaveBeenCalled();
   });

@@ -52,6 +52,13 @@ const profDocument = async (params: LeaveDetailsParams) =>
 const updateLeaveStatus = async (params: LeaveDetailsParams) =>
   await http.post(`v1.leave_application.leave_approver_action`, { params });
 
+type CancelLeaveParams = {
+  leave_id: string;
+  reason: string;
+};
+const cancelLeave = async (data: CancelLeaveParams) =>
+  await http.post(`v1.leave_application.cancel_leave_application`, { data });
+
 const getEmployeesList = async () =>
   await http.post(`v1.leave_application.get_employees_list`, {});
 
@@ -70,6 +77,7 @@ export default {
   details,
   profDocument,
   updateLeaveStatus,
+  cancelLeave,
   getEmployeesList,
   getEmployee_reliever_permission,
 };

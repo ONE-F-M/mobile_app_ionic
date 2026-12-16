@@ -71,7 +71,7 @@ const timeLabel = computed(() =>
 const canSubmit = computed(() => Boolean(shift.value) && !isShiftLoading.value && !isSubmitting.value);
 
 const triggerBack = () => {
-  router.push("/shift-permission");
+  router.push("/app/shift-permission");
 };
 
 const toDateString = (date) => (date ? dayjs(date).format("YYYY-MM-DD") : "");

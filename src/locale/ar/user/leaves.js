@@ -10,6 +10,20 @@ export default {
   to_date: "حتى تاريخ",
   select_leave_type: "اختر نوع الإجازة",
   enter_reason: "أدخل السبب هنا",
+  state: {
+    open: "مفتوح",
+    approved: "مُوافق عليه",
+    rejected: "مُرفوض",
+    cancelled: "ملغى",
+    pending: "قيد الانتظار",
+    draft: "مسودة",
+    pending_reliever: "بانتظار البديل",
+    pending_approver: "بانتظار الموافقة",
+    new_dates_proposed: "تم اقتراح تواريخ جديدة",
+    respond_new_dates: "تم اقتراح تواريخ جديدة. يرجى الرد.",
+    pending_hr: "بانتظار الموارد البشرية",
+    pending_confirmation: "بانتظار التأكيد",
+  },
   card: {
     type: {
       sick_leave: "إجازة مرضية",
@@ -69,4 +83,10 @@ export default {
     save_leaves_application: "حفظ طلب الإجازة",
     resumption_date: "تاريخ العودة للعمل"
   },
+  cancel_leave: {
+    title: "إلغاء الإجازة",
+    reason: "سبب الإلغاء",
+    reason_too_short: "يرجى كتابة سبب يزيد عن 10 أحرف.",
+  },
+  balance_title: "رصيد الإجازات",
 };

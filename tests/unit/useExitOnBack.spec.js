@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
 const backHandlers = [];
-const route = { value: { path: "/dashboard" } };
+const route = { value: { path: "/app/dashboard" } };
 const showToast = vi.fn();
 const addListener = vi.fn();
 const exitApp = vi.fn();
@@ -38,7 +38,7 @@ describe("useExitOnBack", () => {
   });
 
   test("on an entry screen the first press warns and the second within 2 s exits", () => {
-    for (const path of ["/", "/employee-id", "/login", "/dashboard", "/enrollment"]) {
+    for (const path of ["/app/select-language", "/app/employee-id", "/app/login", "/app/dashboard", "/app/enrollment"]) {
       route.value = { path };
       vi.advanceTimersByTime(EXIT_WINDOW_MS + 1);
       expect(pressBack()).not.toHaveBeenCalled();
@@ -53,7 +53,7 @@ describe("useExitOnBack", () => {
   });
 
   test("a second press after 2 s warns again instead of exiting", () => {
-    route.value = { path: "/dashboard" };
+    route.value = { path: "/app/dashboard" };
     pressBack();
     vi.advanceTimersByTime(EXIT_WINDOW_MS + 1);
     pressBack();
@@ -62,7 +62,7 @@ describe("useExitOnBack", () => {
   });
 
   test("on other screens back goes to the next handler, so Ionic pops the page", () => {
-    route.value = { path: "/checkin" };
+    route.value = { path: "/app/employee-checkin" };
     expect(pressBack()).toHaveBeenCalledTimes(1);
     expect(showToast).not.toHaveBeenCalled();
     expect(exitApp).not.toHaveBeenCalled();

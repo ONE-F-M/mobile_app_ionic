@@ -194,6 +194,55 @@ describe("useFaceRecorder", () => {
   });
 });
 
+describe("camera preview playback", () => {
+  const fakeVideo = (play) => ({ srcObject: null, play, pause: vi.fn() });
+
+  test("a NotAllowedError from play() is logged and recording continues", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const el = fakeVideo(vi.fn(() => Promise.reject(Object.assign(new Error("no"), { name: "NotAllowedError" }))));
+    const recorder = useFaceRecorder({ videoBitsPerSecond: 150000 });
+    expect(await recorder.start(el)).toBe(true);
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(warn).toHaveBeenCalledWith("Could not start the camera preview:", "NotAllowedError");
+    expect(lastRecorder.state).toBe("recording");
+    warn.mockRestore();
+  });
+
+  test("an AbortError from play() is ignored silently", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const el = fakeVideo(vi.fn(() => Promise.reject(Object.assign(new Error("abort"), { name: "AbortError" }))));
+    const recorder = useFaceRecorder({ videoBitsPerSecond: 150000 });
+    await recorder.start(el);
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
+  test("pausePreview waits for a pending play() and cleanup does not throw", async () => {
+    let resolvePlay;
+    const el = fakeVideo(vi.fn(() => new Promise((resolve) => (resolvePlay = resolve))));
+    const recorder = useFaceRecorder({ videoBitsPerSecond: 150000 });
+    await recorder.start(el);
+    recorder.pausePreview();
+    expect(el.pause).not.toHaveBeenCalled();
+    expect(() => recorder.cleanup()).not.toThrow();
+    resolvePlay();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(el.pause).toHaveBeenCalledTimes(1);
+  });
+
+  test("pausePreview is safe with no preview and pauses straight away when play() is done", async () => {
+    const recorder = useFaceRecorder({ videoBitsPerSecond: 150000 });
+    expect(() => recorder.pausePreview()).not.toThrow();
+    const el = fakeVideo(vi.fn(() => undefined));
+    await recorder.start(el);
+    recorder.pausePreview();
+    expect(el.pause).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("back button while recording", () => {
   test("is swallowed from start until finish", async () => {
     supported.add("video/webm;codecs=vp8");

@@ -11,23 +11,33 @@ import {
   toastController
 } from "@ionic/vue";
 import { ref, watch } from "vue";
+import { useRouter } from "vue-router";
+import { useI18n } from "vue-i18n";
 
 import auth from "@/api/authentication";
 import { useUserStore } from "@/store/user";
 import { useAuthStore } from "@/store/auth";
 import { storeToRefs } from "pinia";
 import Header from "@/components/Header.vue";
+import AutofillUsername from "@/components/auth/AutofillUsername.vue";
+import Visibility from "@/components/icon/Visibility.vue";
 import { usePushRegistration } from "@/composable/usePushRegistration";
+import { takePendingRedirect } from "@/middleware/loggedIn";
+import { toRouterPath } from "@/utils/notificationUrl";
+import { offerBiometrics } from "@/utils/biometricSession";
 
 const userStore = useUserStore();
 const authStore = useAuthStore();
 const { employeeId, userName } = storeToRefs(authStore);
 const router = useIonRouter();
+const vueRouter = useRouter();
+const { t } = useI18n();
 
 const isLoading = ref(false);
 const isIncorrectPassword = ref(false);
 const passwordInput = ref(null); // Reference for auto-focus
 const password = ref("");
+const showPassword = ref(false);
 
 const { register } = usePushRegistration();
 
@@ -65,6 +75,7 @@ const login = async () => {
     userStore.setShiftWorking(data.data.shift_working);
     
     authStore.setEmployeeIdentificator(data.data.name);
+    authStore.setLastEmployeeId(employeeId.value);
     
     userStore.prefetchCheckins(data.data.employee_id);
     userStore.prefetchLeaves(data.data.employee_id);
@@ -74,14 +85,15 @@ const login = async () => {
     // 3. Navigation (Immediate)
     // We determine where to go and leave immediately.
     if (data.data.enrolled) {
-      router.push("/home/");
+      router.push(toRouterPath(vueRouter, takePendingRedirect(), "/app"));
     } else {
-      router.push("/enrollment");
+      router.push("/app/enrollment");
     }
 
     // 4. Background Tasks (Non-blocking)
     // We do NOT await this. We let it run while the router animates the next page.
     handleBackgroundTasks(data);
+    offerBiometrics().catch((err) => console.error("Biometric sign-in setup failed:", err));
 
     // Reset UI state
     password.value = "";
@@ -102,7 +114,7 @@ const login = async () => {
     // never succeed. Say what is really wrong instead.
     if (errorCode === "ACCOUNT_DISABLED") {
       const toast = await toastController.create({
-        message: error.data?.error || 'Your account has been deactivated. Please contact the IT Helpdesk.',
+        message: error.data?.error || t("utils.toast.account_disabled"),
         duration: 5000,
         color: 'danger',
         position: 'top'
@@ -113,7 +125,7 @@ const login = async () => {
     } else {
       // Show a toast for network/server errors
       const toast = await toastController.create({
-        message: 'Unable to connect to server. Please check your internet.',
+        message: t("utils.toast.connection_error"),
         duration: 3000,
         color: 'danger',
         position: 'top'
@@ -127,6 +139,7 @@ const login = async () => {
 onIonViewDidLeave(() => {
   isLoading.value = false;
   password.value = "";
+  showPassword.value = false;
   isIncorrectPassword.value = false;
 });
 
@@ -140,7 +153,7 @@ onIonViewDidEnter(() => {
 
 const forgotPassword = () => {
   authStore.setRegistered(true);
-  router.push("/register/method");
+  router.push("/app/register/method");
 };
 
 watch(
@@ -168,7 +181,7 @@ watch(
           </div>
         </div>
 
-        <div class="login-password-wrapper">
+        <form class="login-password-wrapper" @submit.prevent="login">
           <p class="login-wrapper-subtitle ion-no-margin">
             {{ $t("login.enterYour") }}
           </p>
@@ -176,11 +189,14 @@ watch(
             {{ $t("login.password") }}
           </h1>
           
+          <AutofillUsername :username="employeeId" />
           <ion-input
             ref="passwordInput"
             v-model="password"
             fill="outline"
-            type="password"
+            :type="showPassword ? 'text' : 'password'"
+            name="password"
+            autocomplete="current-password"
             :label="$t('login.password')"
             label-placement="floating"
             enterkeyhint="go" 
@@ -189,10 +205,26 @@ watch(
               'ion-touched ion-invalid': isIncorrectPassword,
             }"
             :error-text="$t('auth.invalid.password')"
-          />
+          >
+            <ion-button
+              slot="end"
+              fill="clear"
+              type="button"
+              class="password-toggle"
+              :key="String(showPassword)"
+              :aria-label="
+                showPassword
+                  ? $t('auth.action.hide_password')
+                  : $t('auth.action.show_password')
+              "
+              @click="showPassword = !showPassword"
+            >
+              <Visibility aria-hidden="true" />
+            </ion-button>
+          </ion-input>
           
           <ion-button
-            @click="login"
+            type="submit"
             class="login-button"
             expand="block"
             :disabled="!password || isLoading"
@@ -201,7 +233,7 @@ watch(
             <ion-spinner v-if="isLoading" name="crescent"></ion-spinner>
             <span v-else>{{ $t("login.login") }}</span>
           </ion-button>
-        </div>
+        </form>
         
         <p class="login-description ion-text-center">
           {{ $t("login.forgotPassword") }}
@@ -281,6 +313,17 @@ watch(
   display: inline-block;
   padding: 12px 0;
   margin: -12px 0;
+}
+
+.password-toggle {
+  margin: 0;
+  --padding-start: 8px;
+  --padding-end: 8px;
+
+  svg {
+    width: 24px;
+    height: auto;
+  }
 }
 
 .login-button {

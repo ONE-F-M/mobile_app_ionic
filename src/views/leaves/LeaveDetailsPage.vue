@@ -1,11 +1,13 @@
 <script setup>
 import {
   IonButton,
+  IonCol,
   IonContent,
   IonModal,
   IonPage,
   IonRow,
   IonSpinner,
+  alertController,
   onIonViewWillEnter,
   useIonRouter,
 } from "@ionic/vue";
@@ -15,6 +17,7 @@ import { computed, ref } from "vue";
 import { useUserStore } from "@/store/user";
 import leave from "@/api/leave";
 import { useCustomToast } from "@/composable/toast";
+import { useI18n } from "vue-i18n";
 import useDateHelper from "@/composable/useDateHelper";
 import dayjs from "dayjs";
 import { Capacitor } from "@capacitor/core";
@@ -32,12 +35,13 @@ const { showErrorToast } = useCustomToast();
 const route = useRoute();
 
 const { showSuccessToast } = useCustomToast();
+const { t } = useI18n();
 
 const showAcceptModal = ref(false);
 const showRejectModal = ref(false);
 const isLoading = ref(false);
 const triggerBack = () => {
-  router.push("/leaves");
+  router.push("/app/leave-application");
 };
 const leaveDetails = ref({});
 const proofDocumentName = computed(() => {
@@ -76,9 +80,9 @@ const writeProofFile = async () => {
         link.download = proofDocumentName.value;
         link.click();
 
-        showSuccessToast("The file has been downloaded on the web.");
+        showSuccessToast(t("utils.toast.file_downloaded"));
     } else {
-        showErrorToast("No content available for download.");
+        showErrorToast(t("utils.toast.no_download_content"));
     }
   }
 
@@ -98,11 +102,14 @@ const fetchLeave = async () => {
   }
 };
 
-const fetchProfDocument = async () => {
+const fetchProfDocument = async (leaveId) => {
+  const fileName = leaveDetails.value.proof_documents?.[0]?.file_name;
+  if (!fileName || !leaveId) return;
+
   try {
     const { data } = await leave.profDocument({
-      file_name: leaveDetails.value.proof_documents?.[0]?.file_name,
-      docname: route.params.id,
+      file_name: fileName,
+      docname: leaveId,
       doctype: "Leave Application",
     });
 
@@ -123,7 +130,7 @@ const rejectLeave = async () => {
     router.push({
       name: "leaves-list",
     });
-    showSuccessToast("Leave rejected successfully");
+    showSuccessToast(t("utils.toast.leave_rejected"));
   } catch (error) {
     showErrorToast(error?.data?.message, error?.data?.error, error?.data?.status_code);
   } finally {
@@ -143,7 +150,7 @@ const acceptLeave = async () => {
     router.push({
       name: "leaves-list",
     });
-    showSuccessToast("Leave accepted successfully");
+    showSuccessToast(t("utils.toast.leave_approved"));
   } catch (error) {
     showErrorToast(error?.data?.message, error?.data?.error, error?.data?.status_code);
   } finally {
@@ -151,9 +158,48 @@ const acceptLeave = async () => {
   }
 };
 
+const MIN_CANCEL_REASON = 11;
+const cancelLeave = async (reason) => {
+  try {
+    isLoading.value = true;
+    await leave.cancelLeave({ leave_id: route.params.id, reason });
+    await userStore.prefetchLeaves(userStore.user?.employee_id);
+    showSuccessToast(t("utils.toast.leave_cancelled"));
+    router.push({ name: "leaves-list" });
+  } catch (error) {
+    showErrorToast(error?.data?.message, error?.data?.error, error?.data?.status_code);
+  } finally {
+    isLoading.value = false;
+  }
+};
+
+const openCancelDialog = async () => {
+  const alert = await alertController.create({
+    header: t("user.leaves.cancel_leave.title"),
+    cssClass: "bright-md3-alert",
+    backdropDismiss: false,
+    inputs: [{ name: "reason", type: "textarea", placeholder: t("user.leaves.cancel_leave.reason") }],
+    buttons: [
+      { text: t("utils.back"), role: "cancel" },
+      {
+        text: t("utils.confirm"),
+        handler: ({ reason }) => {
+          if ((reason || "").trim().length < MIN_CANCEL_REASON) {
+            showErrorToast(t("user.leaves.cancel_leave.reason_too_short"));
+            return false;
+          }
+          cancelLeave(reason.trim());
+        },
+      },
+    ],
+  });
+  await alert.present();
+};
+
 onIonViewWillEnter(async () => {
+  const leaveId = route.params.id;
   await fetchLeave();
-  await fetchProfDocument();
+  await fetchProfDocument(leaveId);
 });
 </script>
 
@@ -301,6 +347,27 @@ onIonViewWillEnter(async () => {
               @click="showAcceptModal = true"
             >
               Accept Leave
+            </ion-button>
+          </ion-col>
+        </ion-row>
+
+        <ion-row
+          v-if="leaveDetails.can_cancel"
+          class="ion-margin-top"
+        >
+          <ion-col>
+            <ion-button
+              color="danger"
+              expand="block"
+              shape="round"
+              :disabled="isLoading"
+              @click="openCancelDialog"
+            >
+              <ion-spinner
+                v-if="isLoading"
+                name="crescent"
+              />
+              <span v-else>{{ $t("user.leaves.cancel_leave.title") }}</span>
             </ion-button>
           </ion-col>
         </ion-row>

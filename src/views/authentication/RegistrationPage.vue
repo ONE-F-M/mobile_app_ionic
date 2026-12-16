@@ -44,7 +44,7 @@ const prevStep = () => router.back();
 
 const onVerifyCodeEntered = ({ code }) => {
   data.code = code;
-  router.push("/register/set-password");
+  router.push("/app/register/set-password");
 };
 
 const onPasswordSet = async ({ password }) => {
@@ -69,7 +69,7 @@ const onPasswordSet = async ({ password }) => {
         return;
       }
 
-      router.push("/home");
+      router.push("/app");
     })
     .catch(async (err) => {
       await showErrorToast(error?.data?.message, error?.data?.error, error?.data?.status_code);

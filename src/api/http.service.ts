@@ -1,6 +1,7 @@
 import { Capacitor, CapacitorHttp } from "@capacitor/core";
 import { HttpOptions } from "@capacitor/core/types/core-plugins";
 import { useUserStore } from "../store/user.js";
+import { useLangStore } from "@/store/lang";
 
 const BASE_URL = import.meta.env.VITE_BASE_API_URL ?? "";
 export const API_PREFIX =
@@ -20,6 +21,8 @@ export const setRouter = (router: { replace: (path: string) => unknown }) => {
 export const setTranslator = (t: (key: string) => string) => {
   appTranslator = t;
 };
+
+export const translate = (key: string) => appTranslator(key);
 
 // Shared in-flight refresh so concurrent 401s trigger only one token refresh.
 let refreshPromise: Promise<boolean> | null = null;
@@ -66,6 +69,7 @@ const DEFAULT_HEADERS = (
   const headers = {
     "Content-Type": "application/x-www-form-urlencoded",
     Accept: "application/json",
+    "Accept-Language": useLangStore().lang || "en",
     "X-Requested-With": "XMLHttpRequest",
   };
 
@@ -203,7 +207,7 @@ export const httpService = {
       userStore.logout();
 
       // Redirect to login page through the in-app router (no full WebView reload)
-      appRouter.replace('/employee-id');
+      appRouter.replace('/app/employee-id');
 
       // Attach a user-friendly message before throwing
       if (!response.data) response.data = {};

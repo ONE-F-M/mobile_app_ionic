@@ -15,6 +15,8 @@ import Header from "@/components/Header.vue";
 import InputBox from "@/components/InputBox.vue";
 import StepIndicator from "@/components/auth/StepIndicator.vue";
 import HelloName from "@/components/auth/HelloName.vue";
+import AutofillUsername from "@/components/auth/AutofillUsername.vue";
+import Visibility from "@/components/icon/Visibility.vue";
 import { useCustomToast } from "@/composable/toast.js";
 import { useAuthStore } from "@/store/auth.js";
 import { storeToRefs } from "pinia";
@@ -31,7 +33,10 @@ const { t } = useI18n();
 const step = ref("password");
 const password = ref("");
 const isIncorrectPassword = ref(false);
+const weakPasswordMessage = ref("");
 const confirm_password = ref("");
+const showPassword = ref(false);
+const showConfirmPassword = ref(false);
 const confirmInput = ref(null);
 const authStore = useAuthStore();
 const { employeeId, userName, passwordToken, isRegistered } =
@@ -89,6 +94,14 @@ const updatePassword = async () => {
 
     userStore.setUser(data.data);
     userStore.setToken(data.data.token);
+    userStore.setRefreshToken(data.data.refresh_token);
+    userStore.setEndpointStatus(data.data.endpoint_state);
+    userStore.setShiftWorking(data.data.shift_working);
+
+    userStore.prefetchCheckins(data.data.employee_id);
+    userStore.prefetchLeaves(data.data.employee_id);
+    userStore.prefetchShifts(data.data.employee_id);
+    userStore.prefetchGeolocation(data.data.employee_id);
 
     authStore.setEmployeeIdentificator(data.data.name);
 
@@ -99,13 +112,22 @@ const updatePassword = async () => {
     }
 
     if (data.data.enrolled) {
-      router.push("/home/");
+      router.push("/app");
     } else {
-      router.push("/enrollment");
+      router.push("/app/enrollment");
     }
 
-    showSuccessToast("Password update successfully");
+    showSuccessToast(t("utils.toast.password_updated"));
   } catch (error) {
+    if (error?.data?.error_code === "WEAK_PASSWORD") {
+      // The server rejected the password and kept the reset token, so send the
+      // user back to pick a stronger one. No toast: the reason shows inline.
+      weakPasswordMessage.value =
+        error?.data?.data?.feedback?.warning || t("auth.invalid.weak_password");
+      step.value = "password";
+      confirm_password.value = "";
+      return;
+    }
     showErrorToast(error?.data?.message, error?.data?.error, error?.data?.status_code);
   } finally {
     isLoading.value = false;
@@ -116,8 +138,18 @@ onIonViewDidLeave(() => {
   step.value = "password";
   confirm_password.value = "";
   password.value = "";
+  showPassword.value = false;
+  showConfirmPassword.value = false;
   isIncorrectPassword.value = false;
+  weakPasswordMessage.value = "";
 });
+
+watch(
+  () => password.value,
+  () => {
+    weakPasswordMessage.value = "";
+  },
+);
 
 watch(
   () => confirm_password.value,
@@ -147,6 +179,7 @@ watch(
         </div>
 
         <div>
+          <AutofillUsername :username="employeeId" />
           <template v-if="step == 'password'">
             <InputBox
               :subtitle="
@@ -157,14 +190,42 @@ watch(
               :title="$t('auth.field.password')"
             >
               <ion-input
-                type="password"
+                :type="showPassword ? 'text' : 'password'"
+                autocomplete="new-password"
                 fill="outline"
                 :label="$t('auth.placeholder.password')"
                 label-placement="floating"
                 enterkeyhint="next"
                 @keyup.enter="nextStep"
                 v-model="password"
-              />
+              >
+                <ion-button
+                  slot="end"
+                  fill="clear"
+                  type="button"
+                  class="password-toggle"
+                  :key="String(showPassword)"
+                  :aria-label="
+                    showPassword
+                      ? $t('auth.action.hide_password')
+                      : $t('auth.action.show_password')
+                  "
+                  @click="showPassword = !showPassword"
+                >
+                  <Visibility aria-hidden="true" />
+                </ion-button>
+              </ion-input>
+              <p
+                v-if="weakPasswordMessage"
+                class="password-message password-error"
+                role="alert"
+                data-test="weak-password-error"
+              >
+                {{ weakPasswordMessage }}
+              </p>
+              <p class="password-message password-hint" data-test="password-hint">
+                {{ $t("auth.hint.password_strength") }}
+              </p>
             </InputBox>
           </template>
 
@@ -175,7 +236,8 @@ watch(
             >
               <ion-input
                 ref="confirmInput"
-                type="password"
+                :type="showConfirmPassword ? 'text' : 'password'"
+                autocomplete="new-password"
                 fill="outline"
                 :label="$t('auth.placeholder.password')"
                 label-placement="floating"
@@ -186,7 +248,23 @@ watch(
                 }"
                 :error-text="$t('auth.invalid.password_mismatch')"
                 v-model="confirm_password"
-              />
+              >
+                <ion-button
+                  slot="end"
+                  fill="clear"
+                  type="button"
+                  class="password-toggle"
+                  :key="String(showConfirmPassword)"
+                  :aria-label="
+                    showConfirmPassword
+                      ? $t('auth.action.hide_password')
+                      : $t('auth.action.show_password')
+                  "
+                  @click="showConfirmPassword = !showConfirmPassword"
+                >
+                  <Visibility aria-hidden="true" />
+                </ion-button>
+              </ion-input>
             </InputBox>
           </template>
 
@@ -222,6 +300,29 @@ watch(
 <style scoped>
 .continue-button {
   margin-top: 24px;
+}
+.password-toggle {
+  margin: 0;
+  --padding-start: 8px;
+  --padding-end: 8px;
+}
+.password-toggle svg {
+  width: 24px;
+  height: auto;
+}
+.password-message {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.4;
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.password-error {
+  color: var(--ion-color-danger);
+}
+.password-hint {
+  color: var(--ion-color-medium);
 }
 .step-indicator {
   margin-bottom: 40px;

@@ -30,6 +30,7 @@ defineEmits(["open-filters", "click-back"]);
                 router-direction="back"
                 class="button-back"
                 fill="clear"
+                :aria-label="$t('utils.a11y.back')"
               >
                 <ion-icon
                   class="icon-arrow-back"
@@ -46,6 +47,7 @@ defineEmits(["open-filters", "click-back"]);
             <ion-button
               v-if="showFilterButton"
               fill="clear"
+              :aria-label="$t('utils.a11y.filters')"
               @click="$emit('open-filters')"
             >
               <IconFilters />

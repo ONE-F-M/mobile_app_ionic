@@ -60,6 +60,7 @@ export function useFaceRecorder({
   let recorder = null;
   let dataPromise = null;
   let videoEl = null;
+  let playPromise = null; // preview play() still starting; already has its rejection handled
   let timer = null;
   let ticks = 0;
   let session = 0; // bumped by cleanup() so a start() still awaiting the camera aborts
@@ -130,8 +131,26 @@ export function useFaceRecorder({
     }
     stream = null;
 
+    // Detaching the stream while play() is pending rejects it with AbortError, which start() ignores.
     if (videoEl) videoEl.srcObject = null;
     videoEl = null;
+    playPromise = null;
+  };
+
+  // Pauses the preview without interrupting a play() that has not settled yet.
+  // Recording uses the stream, so it is unaffected either way.
+  const pausePreview = () => {
+    const el = videoEl;
+    if (!el) return;
+    const pause = () => {
+      try {
+        el.pause();
+      } catch (err) {
+        console.warn("Could not pause the camera preview:", err?.name);
+      }
+    };
+    if (playPromise) playPromise.then(pause);
+    else pause();
   };
 
   const reset = () => {
@@ -161,7 +180,13 @@ export function useFaceRecorder({
     if (videoElement) {
       videoEl = videoElement;
       videoEl.srcObject = stream;
-      videoEl.play();
+      // A rejected preview must never stop the recording, which reads the stream, not the element.
+      const playResult = videoEl.play();
+      if (playResult && typeof playResult.catch === "function") {
+        playPromise = playResult.catch((err) => {
+          if (err?.name !== "AbortError") console.warn("Could not start the camera preview:", err?.name);
+        });
+      }
     }
 
     const chosen = pickMimeType();
@@ -208,7 +233,7 @@ export function useFaceRecorder({
     return { base64, mimeType: mimeType.value, size: blob.size };
   };
 
-  return { progress, mimeType, start, finish, cleanup, reset };
+  return { progress, mimeType, start, finish, cleanup, reset, pausePreview };
 }
 
 export default useFaceRecorder;

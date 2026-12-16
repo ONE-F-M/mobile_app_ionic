@@ -16,7 +16,7 @@ import {
   IonLabel,
   toastController,
 } from "@ionic/vue";
-import LeavesHeader from "@/components/leaves/Header.vue";
+import LeavesHeader from "@/components/common/PageHeader.vue";
 import { chevronDownOutline } from "ionicons/icons";
 import Datepicker from "@/components/base/Datepicker.vue";
 import { useLangStore } from "@/store/lang.js";
@@ -25,6 +25,7 @@ import useDateHelper from "@/composable/useDateHelper";
 import { useUserStore } from "@/store/user.js";
 import shiftsApi from "@/api/shifts.ts";
 import { useCustomToast } from "@/composable/toast";
+import { getFrappeErrorMessage } from "@/utils/frappeError";
 import { useI18n } from "vue-i18n";
 
 const userStore = useUserStore();
@@ -96,13 +97,13 @@ const submitForm = async () => {
     if (data && data.status_code === 201) {
       showSuccessToast(t("user.shifts.create_shift.success_msg"),4000);
       userStore.prefetchShifts(userStore.user?.employee_id);
-      router.push(`/shifts/${data.data.name}`);
+      router.push(`/app/shift-request/${data.data.name}`);
     }
   } catch (error) {
     const errorData = error?.data || {};
     showErrorToast(
-      errorData.message || "Failed to create shift request",
-      errorData.error,
+      t("user.shifts.create_shift.error_title"),
+      getFrappeErrorMessage(error) || errorData.error,
       errorData.status_code
     );
   } finally {
