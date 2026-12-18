@@ -126,8 +126,8 @@ Replaces the 2021 answers (Photos or Videos, Coarse and Precise Location, not li
 | Sensitive Info (biometric, face check) | Yes | App functionality | Yes | No |
 | Identifiers > User ID (employee ID) | Yes | App functionality | Yes | No |
 | Identifiers > Device ID (push token) | Yes | App functionality | Yes | No |
-| Diagnostics > Crash Data (Sentry) | Yes | App functionality | No | No |
-| Diagnostics > Other Diagnostic Data (Sentry) | Yes | App functionality | No | No |
+| Diagnostics > Crash Data (Sentry) | Yes | App functionality | Yes | No |
+| Diagnostics > Other Diagnostic Data (Sentry) | Yes | App functionality | Yes | No |
 
 Nothing is used for tracking. Answer "No" to tracking, and no App Tracking Transparency prompt is needed.
 
@@ -195,6 +195,6 @@ Files read: `ios/App/App/Info.plist`, `ios/App/Podfile.lock`, `package.json`.
 - iPhone-only status (device family is set in the Xcode project, not read here).
 - The 09:15 to 00:59 UTC check-in window, face check being off for the review account, and the login steps. These come from the work order and the backend.
 - `MARKETING_VERSION` in the Xcode project (Info.plist only references it).
-- The privacy answers for Sentry (not linked) and Device ID: the packages are present, but their runtime configuration (user context, `sendDefaultPii`, Device plugin use) was not read.
+- Sentry reports carry the employee ID, so crash and diagnostic data are linked to the user. The Device ID answer: the Device plugin use was not read.
 - `UIFileSharingEnabled` and `LSSupportsOpeningDocumentsInPlace` are `true`. This exposes the app's Documents folder in the Files app. It is not part of any claim above, but check it is intended.
 - The 7.0.0 "What's new" text is generic. Edit it to match the actual release notes.
