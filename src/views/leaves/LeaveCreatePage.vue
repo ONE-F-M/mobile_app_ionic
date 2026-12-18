@@ -46,7 +46,11 @@ const { formatDate, dayjs } = useDateHelper();
 const isLoading = ref(false);
 
 const triggerBack = () => {
-  router.push("/app/leave-application");
+  if (router.canGoBack()) {
+    router.back();
+  } else {
+    router.replace("/app/leave-application");
+  }
 };
 
 const selectedLeaveType = ref("");
@@ -336,7 +340,7 @@ const onSubmit = async () => {
 
     await leave.createLeave(data);
 
-    userStore.prefetchLeaves(userStore.user?.employee_id);
+    await userStore.prefetchLeaves(userStore.user?.employee_id);
     clearForm();
     triggerBack();
   } catch (error) {
