@@ -41,7 +41,11 @@ const showAcceptModal = ref(false);
 const showRejectModal = ref(false);
 const isLoading = ref(false);
 const triggerBack = () => {
-  router.push("/app/leave-application");
+  if (router.canGoBack()) {
+    router.back();
+  } else {
+    router.replace("/app/leave-application");
+  }
 };
 const leaveDetails = ref({});
 const proofDocumentName = computed(() => {
@@ -127,9 +131,8 @@ const rejectLeave = async () => {
     });
 
     showRejectModal.value = false;
-    router.push({
-      name: "leaves-list",
-    });
+    await userStore.prefetchLeaves(userStore.user?.employee_id);
+    triggerBack();
     showSuccessToast(t("utils.toast.leave_rejected"));
   } catch (error) {
     showErrorToast(error?.data?.message, error?.data?.error, error?.data?.status_code);
@@ -147,9 +150,8 @@ const acceptLeave = async () => {
     });
 
     showAcceptModal.value = false;
-    router.push({
-      name: "leaves-list",
-    });
+    await userStore.prefetchLeaves(userStore.user?.employee_id);
+    triggerBack();
     showSuccessToast(t("utils.toast.leave_approved"));
   } catch (error) {
     showErrorToast(error?.data?.message, error?.data?.error, error?.data?.status_code);
@@ -165,7 +167,7 @@ const cancelLeave = async (reason) => {
     await leave.cancelLeave({ leave_id: route.params.id, reason });
     await userStore.prefetchLeaves(userStore.user?.employee_id);
     showSuccessToast(t("utils.toast.leave_cancelled"));
-    router.push({ name: "leaves-list" });
+    triggerBack();
   } catch (error) {
     showErrorToast(error?.data?.message, error?.data?.error, error?.data?.status_code);
   } finally {
