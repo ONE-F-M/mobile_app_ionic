@@ -5,6 +5,8 @@ import LeaveDetailsPage from "@/views/leaves/LeaveDetailsPage.vue";
 import { useUserStore } from "@/store/user";
 
 const routerPush = vi.fn();
+const routerBack = vi.fn();
+const routerReplace = vi.fn();
 const alertOptions = [];
 let viewWillEnter;
 
@@ -27,7 +29,7 @@ vi.mock("@ionic/vue", () => {
     onIonViewWillEnter: (callback) => {
       viewWillEnter = callback;
     },
-    useIonRouter: () => ({ push: routerPush }),
+    useIonRouter: () => ({ push: routerPush, back: routerBack, canGoBack: () => true, replace: routerReplace }),
   };
 });
 vi.mock("vue-router", () => ({ useRoute: () => ({ params: { id: "HR-LAP-2026-00001" } }) }));
@@ -45,10 +47,12 @@ describe("LeaveDetailsPage.vue cancel", () => {
   beforeEach(() => {
     setActivePinia(createPinia());
     routerPush.mockClear();
+    routerBack.mockClear();
+    routerReplace.mockClear();
     alertOptions.length = 0;
   });
 
-  test("opens the list only after the leaves cache holds the cancelled leave", async () => {
+  test("goes back only after the leaves cache holds the cancelled leave", async () => {
     const userStore = useUserStore();
     userStore.user = { employee_id: "EMP-1" };
     let finishPrefetch;
@@ -68,10 +72,10 @@ describe("LeaveDetailsPage.vue cancel", () => {
     await flushPromises();
 
     expect(userStore.prefetchLeaves).toHaveBeenCalledWith("EMP-1");
-    expect(routerPush).not.toHaveBeenCalled();
+    expect(routerBack).not.toHaveBeenCalled();
 
     finishPrefetch();
     await flushPromises();
-    expect(routerPush).toHaveBeenCalledWith({ name: "leaves-list" });
+    expect(routerBack).toHaveBeenCalled();
   });
 });
