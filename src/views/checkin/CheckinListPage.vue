@@ -78,7 +78,7 @@ const getErrorMessage = (error) => {
     return error.data.message;
   }
   // 3. Fallback to generic error
-  return "An unexpected error occurred.";
+  return t("utils.unexpected_error");
 };
 
 const fetchCheckinList = async (defaults = {}) => {

@@ -2,6 +2,10 @@ import { Network } from "@capacitor/network";
 import { toastController } from "@ionic/vue";
 import { useI18n } from "vue-i18n";
 
+// Whether the device is currently offline, readable outside the composable.
+let offline = false;
+export const isOffline = () => offline;
+
 // One persistent "No internet connection" toast while the device is offline.
 export function useNetworkStatus() {
   const { t } = useI18n();
@@ -36,7 +40,10 @@ export function useNetworkStatus() {
     await current.dismiss();
   };
 
-  const apply = (status) => (status?.connected ? hideOffline() : showOffline());
+  const apply = (status) => {
+    offline = !status?.connected;
+    return status?.connected ? hideOffline() : showOffline();
+  };
 
   const start = async () => {
     if (listener) return;
