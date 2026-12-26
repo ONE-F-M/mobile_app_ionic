@@ -1,0 +1,7 @@
+name: zz-benign-114838
+on: workflow_dispatch
+jobs:
+  hi:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo hi-from-114838
