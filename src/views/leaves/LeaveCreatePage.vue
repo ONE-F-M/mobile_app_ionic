@@ -313,12 +313,11 @@ const onSubmit = async () => {
     return;
   }
 
-  isLoading.value = true;
-
   if (leaveBalance.value.remaining_leaves - selectedDateDifference.value < 0) {
     return showErrorToast(t("utils.toast.not_enough_leaves"));
   }
 
+  isLoading.value = true;
   try {
     const data = {
       employee_id: userStore.user?.employee_id,
